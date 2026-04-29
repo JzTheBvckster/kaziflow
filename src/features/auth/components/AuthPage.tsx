@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
+import { Toaster } from "@/src/components/ui/sonner";
 import { ProductionActionButton } from "@/src/components/production-placeholder";
 import { loginUser, registerUser } from "@/src/features/auth/actions";
 import {
@@ -42,17 +43,20 @@ export function AuthPage({ initialMode, message }: AuthPageProps) {
   }, [mode]);
 
   return (
-    <AuthShell
-      activeTab={mode}
-      title={copy.title}
-      subtitle={copy.subtitle}
-      message={message}
-      onModeChange={setMode}
-    >
-      <div key={mode} className="auth-form-surface">
-        {form}
-      </div>
-    </AuthShell>
+    <>
+      <AuthShell
+        activeTab={mode}
+        title={copy.title}
+        subtitle={copy.subtitle}
+        message={message}
+        onModeChange={setMode}
+      >
+        <div key={mode} className="auth-form-surface">
+          {form}
+        </div>
+      </AuthShell>
+      <Toaster />
+    </>
   );
 }
 

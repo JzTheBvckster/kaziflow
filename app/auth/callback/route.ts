@@ -29,6 +29,11 @@ export async function GET(request: Request) {
 
   if (user?.email) {
     try {
+      const avatarUrl =
+        user.user_metadata?.avatar_url ||
+        user.user_metadata?.picture ||
+        null
+
       await prisma.profile.upsert({
         where: { id: user.id },
         create: {
@@ -38,6 +43,7 @@ export async function GET(request: Request) {
             user.user_metadata?.full_name ||
             user.user_metadata?.name ||
             null,
+          avatarUrl,
         },
         update: {
           email: user.email,
@@ -45,6 +51,7 @@ export async function GET(request: Request) {
             user.user_metadata?.full_name ||
             user.user_metadata?.name ||
             undefined,
+          avatarUrl: avatarUrl || undefined,
         },
       })
     } catch (profileError) {

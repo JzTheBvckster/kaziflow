@@ -661,6 +661,12 @@ a:focus-visible {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  padding-top: 16px;
+}
+
+.auth-social-button-wrap {
+  position: relative;
+  min-width: 0;
 }
 
 .auth-social-button {
@@ -674,6 +680,51 @@ a:focus-visible {
   color: #000000;
   font: inherit;
   font-weight: 900;
+}
+
+.auth-social-burst {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  z-index: 2;
+  display: inline-flex;
+  min-width: max-content;
+  transform: translateX(-50%) rotate(-4deg);
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #000000;
+  background: #ffd166;
+  color: #000000;
+  clip-path: polygon(
+    0 18%,
+    12% 18%,
+    16% 0,
+    26% 16%,
+    40% 6%,
+    48% 18%,
+    66% 8%,
+    70% 20%,
+    100% 18%,
+    92% 50%,
+    100% 82%,
+    72% 80%,
+    66% 100%,
+    52% 84%,
+    38% 96%,
+    32% 82%,
+    14% 92%,
+    10% 78%,
+    0 82%
+  );
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 1000;
+  letter-spacing: 0;
+  line-height: 1;
+  padding: 0.45rem 0.72rem;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 #000000;
+  pointer-events: none;
 }
 
 .auth-social-icon {

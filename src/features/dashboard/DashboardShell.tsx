@@ -67,6 +67,7 @@ export type Profile = {
   name: string;
   role: string;
   email: string;
+  avatarUrl?: string | null;
 };
 
 type DashboardShellProps = {
@@ -78,6 +79,7 @@ const defaultProfile = {
   name: "Admin User",
   role: "Workspace captain",
   email: "admin@kaziflow.app",
+  avatarUrl: null,
 };
 
 export default function DashboardShell({
@@ -86,6 +88,7 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   const pathname = usePathname() || "/";
   const router = useRouter();
+  const initials = getInitials(initialProfile.name, initialProfile.email);
 
   const activePage = useMemo(
     () =>
@@ -171,10 +174,13 @@ export default function DashboardShell({
                     <button className="neo-profile">
                       <Avatar>
                         <AvatarImage
-                          src="/icons/neubrutalism/letter-a.svg"
+                          src={
+                            initialProfile.avatarUrl ||
+                            "/icons/neubrutalism/letter-a.svg"
+                          }
                           alt={initialProfile.name}
                         />
-                        <AvatarFallback>AU</AvatarFallback>
+                        <AvatarFallback>{initials}</AvatarFallback>
                       </Avatar>
                       <span>
                         <strong>{initialProfile.name}</strong>
@@ -299,4 +305,21 @@ export default function DashboardShell({
       </TooltipProvider>
     </ThemeProvider>
   );
+}
+
+function getInitials(name: string, email: string) {
+  const nameParts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (nameParts.length > 0) {
+    return nameParts
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+  }
+
+  return email.slice(0, 2).toUpperCase();
 }

@@ -16,9 +16,10 @@ type ProfileInput = {
   id: string
   email: string
   fullName?: string | null
+  avatarUrl?: string | null
 }
 
-async function syncProfile({ id, email, fullName }: ProfileInput) {
+async function syncProfile({ id, email, fullName, avatarUrl }: ProfileInput) {
   try {
     await prisma.profile.upsert({
       where: { id },
@@ -26,10 +27,12 @@ async function syncProfile({ id, email, fullName }: ProfileInput) {
         id,
         email,
         fullName,
+        avatarUrl,
       },
       update: {
         email,
         fullName: fullName || undefined,
+        avatarUrl: avatarUrl || undefined,
       },
     })
   } catch (error) {
@@ -87,6 +90,10 @@ export async function registerUser(formData: FormData) {
         id: signInData.user.id,
         email: signInData.user.email || email,
         fullName: signInData.user.user_metadata?.full_name || fullName,
+        avatarUrl:
+          signInData.user.user_metadata?.avatar_url ||
+          signInData.user.user_metadata?.picture ||
+          null,
       })
     }
   }
@@ -117,6 +124,10 @@ export async function loginUser(formData: FormData) {
       id: data.user.id,
       email: data.user.email || email,
       fullName: data.user.user_metadata?.full_name || null,
+      avatarUrl:
+        data.user.user_metadata?.avatar_url ||
+        data.user.user_metadata?.picture ||
+        null,
     })
   }
 

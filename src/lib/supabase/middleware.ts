@@ -9,7 +9,7 @@ type ResponseCookie = {
 }
 
 export async function updateSession(request: NextRequest) {
-  const publicPaths = ['/login', '/register', '/auth/callback']
+  const publicPaths = ['/login', '/register', '/auth/callback', '/auth/google']
   const isPublicPath = publicPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   let cookiesToSet: ResponseCookie[] = []
 
