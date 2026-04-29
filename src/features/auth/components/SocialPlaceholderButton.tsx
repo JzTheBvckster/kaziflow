@@ -22,7 +22,11 @@ export function SocialPlaceholderButton({
       onClick={showProductionPlaceholder}
     >
       <Image
-        className="auth-social-icon"
+        className={
+          provider === "Google"
+            ? "auth-social-icon auth-social-icon-google"
+            : "auth-social-icon"
+        }
         src={icon}
         alt=""
         width={48}

@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
 import { ThemeProvider, useTheme } from "@/src/features/dashboard/theme";
 
+export type AuthMode = "login" | "register";
+
 type AuthShellProps = {
-  activeTab: "login" | "register";
+  activeTab: AuthMode;
   title: string;
   subtitle: string;
   message?: string;
   children: React.ReactNode;
+  onModeChange?: (mode: AuthMode) => void;
 };
 
 export function AuthShell({
@@ -18,6 +20,7 @@ export function AuthShell({
   subtitle,
   message,
   children,
+  onModeChange,
 }: AuthShellProps) {
   return (
     <ThemeProvider>
@@ -26,6 +29,7 @@ export function AuthShell({
         title={title}
         subtitle={subtitle}
         message={message}
+        onModeChange={onModeChange}
       >
         {children}
       </AuthShellContent>
@@ -39,8 +43,13 @@ function AuthShellContent({
   subtitle,
   message,
   children,
+  onModeChange,
 }: AuthShellProps) {
   const { isDark, toggleTheme } = useTheme();
+  const switchMode = (mode: AuthMode) => {
+    onModeChange?.(mode);
+  };
+
   return (
     <main className="auth-layout">
       <button
@@ -86,22 +95,24 @@ function AuthShellContent({
         </div>
 
         <div className="auth-tabs" role="tablist" aria-label="Choose auth form">
-          <Link
+          <button
+            type="button"
             className="auth-tab-button"
-            href="/login"
             role="tab"
             aria-selected={activeTab === "login"}
+            onClick={() => switchMode("login")}
           >
             Login
-          </Link>
-          <Link
+          </button>
+          <button
+            type="button"
             className="auth-tab-button"
-            href="/register"
             role="tab"
             aria-selected={activeTab === "register"}
+            onClick={() => switchMode("register")}
           >
             Sign up
-          </Link>
+          </button>
         </div>
 
         {children}

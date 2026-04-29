@@ -204,6 +204,7 @@
 .neo-section-title {
   font-family: var(--font-heading);
   font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  letter-spacing: 0.035em;
   text-transform: uppercase;
 }
 
