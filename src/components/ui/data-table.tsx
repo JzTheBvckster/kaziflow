@@ -74,20 +74,20 @@ export function DataTable<TData, TValue>({
   const filter = filterColumn ? table.getColumn(filterColumn) : undefined
 
   return (
-    <div className="w-full font-base text-main-foreground">
-      <div className="flex items-center gap-3 py-4">
+    <div className="w-full min-w-0 font-base text-main-foreground">
+      <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
         {filter ? (
           <Input
             placeholder={filterPlaceholder}
             value={(filter.getFilterValue() as string) ?? ""}
             onChange={(event) => filter.setFilterValue(event.target.value)}
-            className="max-w-sm"
+            className="w-full sm:max-w-sm"
           />
         ) : null}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="noShadow" className="ml-auto">
+            <Button variant="noShadow" className="w-full sm:ml-auto sm:w-auto">
               Columns <ChevronDown />
             </Button>
           </DropdownMenuTrigger>
@@ -109,7 +109,7 @@ export function DataTable<TData, TValue>({
         </DropdownMenu>
       </div>
 
-      <Table>
+      <Table className="min-w-[560px]">
         <TableHeader className="font-heading">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow
@@ -151,27 +151,29 @@ export function DataTable<TData, TValue>({
         </TableBody>
       </Table>
 
-      <div className="flex items-center justify-end gap-2 py-4">
+      <div className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-end">
         <div className="text-foreground flex-1 text-sm">
           {table.getFilteredSelectedRowModel().rows.length} of{" "}
           {table.getFilteredRowModel().rows.length} row(s) selected.
         </div>
-        <Button
-          variant="noShadow"
-          size="sm"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="noShadow"
-          size="sm"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        >
-          Next
-        </Button>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button
+            variant="noShadow"
+            size="sm"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="noShadow"
+            size="sm"
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </div>
   )

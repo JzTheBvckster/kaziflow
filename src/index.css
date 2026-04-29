@@ -31,10 +31,10 @@
 
 :root {
   --border-radius: 6px;
-  --box-shadow-x: 8px;
-  --box-shadow-y: 8px;
-  --reverse-box-shadow-x: -8px;
-  --reverse-box-shadow-y: -8px;
+  --box-shadow-x: 5px;
+  --box-shadow-y: 5px;
+  --reverse-box-shadow-x: -5px;
+  --reverse-box-shadow-y: -5px;
   --heading-font-weight: 900;
   --base-font-weight: 800;
   --background: #fff4e0;
@@ -263,19 +263,20 @@
 body {
   min-width: 320px;
   min-height: 100svh;
+  overflow-x: clip;
   margin: 0;
   background-color: var(--bg);
   background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.16) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 2px, transparent 2px);
-  background-size: 28px 28px;
+    linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 :root[data-theme="dark"] body {
   background-color: #111111;
   background-image:
-    linear-gradient(to right, rgba(255, 209, 102, 0.35) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba(255, 209, 102, 0.35) 2px, transparent 2px);
+    linear-gradient(to right, rgba(255, 209, 102, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 209, 102, 0.18) 1px, transparent 1px);
 }
 
 button,
@@ -326,13 +327,13 @@ a:focus-visible {
   position: relative;
   display: grid;
   grid-template-columns: minmax(280px, 0.88fr) minmax(320px, 1.12fr);
-  width: min(1080px, calc(100% - 64px));
+  width: min(1080px, calc(100% - 32px));
   min-height: 660px;
   margin: 32px auto;
   border: 4px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
-  box-shadow: var(--shadow);
+  box-shadow: 6px 6px 0 var(--line);
 }
 
 .auth-layout::before,
@@ -341,25 +342,15 @@ a:focus-visible {
   position: absolute;
   z-index: 2;
   border: 4px solid #000000;
-  box-shadow: var(--shadow-small);
+  box-shadow: 3px 3px 0 #000000;
 }
 
 .auth-layout::before {
-  top: -22px;
-  left: 26%;
-  width: 58px;
-  height: 58px;
-  background: #ff5757;
-  transform: rotate(12deg);
+  display: none;
 }
 
 .auth-layout::after {
-  right: -20px;
-  bottom: 44px;
-  width: 76px;
-  height: 38px;
-  background: #00ff00;
-  transform: rotate(-8deg);
+  display: none;
 }
 
 .auth-brand-panel {
@@ -367,14 +358,15 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 36px;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
   border-right: 4px solid var(--line);
   background: #118ab2;
   color: #ffffff;
 }
 
 .auth-brand-panel::after {
-  content: "NEW!";
+  content: "LIVE";
   position: absolute;
   right: 28px;
   top: 96px;
@@ -384,8 +376,8 @@ a:focus-visible {
   font-weight: 900;
   padding: 8px 14px;
   text-transform: uppercase;
-  transform: rotate(8deg);
-  box-shadow: var(--shadow-small);
+  transform: rotate(3deg);
+  box-shadow: 3px 3px 0 #000000;
 }
 
 .auth-brand {
@@ -424,11 +416,7 @@ a:focus-visible {
 .auth-brand-copy h1 {
   margin: 0 0 18px;
   color: #ffffff;
-  text-shadow:
-    -2px -2px 0 #000000,
-    2px -2px 0 #000000,
-    -2px 2px 0 #000000,
-    2px 2px 0 #000000;
+  text-shadow: 2px 2px 0 #000000;
 }
 
 .auth-brand-copy p {
@@ -470,7 +458,8 @@ a:focus-visible {
 .auth-panel {
   display: grid;
   align-content: center;
-  padding: 48px min(7vw, 72px);
+  min-width: 0;
+  padding: clamp(2rem, 6vw, 4.5rem);
   background: #ffffff;
 }
 
@@ -480,8 +469,9 @@ a:focus-visible {
 
 .auth-header h2 {
   margin: 0 0 10px;
-  font-size: clamp(1.85rem, 4vw, 3rem);
-  line-height: 0.95;
+  font-size: clamp(1.85rem, 8vw, 3rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .auth-header p {
@@ -595,21 +585,21 @@ a:focus-visible {
   border: 4px solid #000000;
   border-radius: 8px;
   cursor: pointer;
-  box-shadow: var(--shadow);
+  box-shadow: 4px 4px 0 #000000;
   transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 
 .auth-submit:hover,
 .auth-social-button:hover,
 .auth-theme-toggle:hover {
-  transform: translate(4px, 4px);
-  box-shadow: var(--shadow-small);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000000;
 }
 
 .auth-submit:active,
 .auth-social-button:active,
 .auth-theme-toggle:active {
-  transform: translate(8px, 8px);
+  transform: translate(4px, 4px);
   box-shadow: none;
 }
 
@@ -648,6 +638,7 @@ a:focus-visible {
 
 .auth-social-button {
   display: inline-flex;
+  width: 100%;
   min-height: 48px;
   align-items: center;
   justify-content: center;
@@ -747,6 +738,40 @@ a:focus-visible {
 }
 
 @media (max-width: 520px) {
+  h1 {
+    line-height: 1;
+  }
+
+  .auth-brand-panel {
+    min-height: 280px;
+    padding: 5rem 1rem 1.25rem;
+  }
+
+  .auth-brand-panel::after {
+    right: 1rem;
+    top: 5.25rem;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .auth-brand-copy h1 {
+    font-size: clamp(2rem, 15vw, 3.2rem);
+  }
+
+  .auth-panel {
+    padding: 1.5rem 1rem 2rem;
+  }
+
+  .auth-tabs {
+    gap: 0.35rem;
+    padding: 0.35rem;
+  }
+
+  .auth-theme-toggle {
+    left: 1rem;
+    right: auto;
+    max-width: calc(100% - 2rem);
+  }
+
   .auth-metric-row,
   .auth-social-grid {
     grid-template-columns: 1fr;

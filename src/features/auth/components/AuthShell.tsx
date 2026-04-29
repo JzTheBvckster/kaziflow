@@ -61,19 +61,19 @@ function AuthShellContent({
         </div>
 
         <div className="auth-brand-copy">
-          <h1>Ready for action.</h1>
+          <h1>Work stays visible.</h1>
           <p>
-            Punch through scattered tasks, approvals, and team handoffs from one
-            bold command center.
+            Bring tasks, approvals, and team handoffs into one clear operating
+            view.
           </p>
           <div className="auth-metric-row" aria-label="Workspace highlights">
             <div className="auth-metric">
               <strong>24k</strong>
-              <span>missions coordinated monthly</span>
+              <span>tasks coordinated monthly</span>
             </div>
             <div className="auth-metric">
               <strong>98%</strong>
-              <span>visibility across squads</span>
+              <span>handoff visibility</span>
             </div>
           </div>
         </div>

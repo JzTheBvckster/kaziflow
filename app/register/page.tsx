@@ -15,8 +15,8 @@ export default function RegisterPage({ searchParams }: RegisterPageProps) {
   return (
     <AuthShell
       activeTab="register"
-      title="Welcome back"
-      subtitle="Access your workspace or assemble a new KaziFlow account."
+      title="Create workspace"
+      subtitle="Start with a focused place for tasks, owners, and handoffs."
       message={searchParams?.message}
     >
       <form action={registerUser} className="auth-form">

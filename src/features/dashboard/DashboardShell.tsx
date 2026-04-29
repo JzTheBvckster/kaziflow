@@ -107,14 +107,14 @@ export default function DashboardShell({
       <TooltipProvider>
         <SidebarProvider defaultOpen>
           <main className="neo-shell">
-            <Sidebar collapsible="none" className="neo-sidebar">
+            <Sidebar collapsible="offcanvas" className="neo-sidebar">
               <SidebarHeader className="neo-brand">
                 <div className="neo-logo">
                   <NeoIcon name="letterK" size={54} className="neo-logo-icon" />
                 </div>
                 <div>
                   <p className="font-heading text-xl">KaziFlow</p>
-                  <p className="text-sm">Work comic board</p>
+                  <p className="text-sm">Team operations</p>
                 </div>
               </SidebarHeader>
 
@@ -186,7 +186,7 @@ export default function DashboardShell({
             <section className="neo-stage">
               <header className="neo-topbar">
                 <div className="neo-topbar-left">
-                  <SidebarTrigger className="md:hidden">
+                  <SidebarTrigger className="lg:hidden">
                     <NeoIcon name="menu" size={20} />
                   </SidebarTrigger>
                   <Breadcrumb>
@@ -209,7 +209,7 @@ export default function DashboardShell({
                     <MenubarMenu>
                       <MenubarTrigger>
                         <NeoIcon name="apps" size={18} />
-                        Command
+                        <span className="neo-command-label">Command</span>
                       </MenubarTrigger>
                       <MenubarContent>
                         <MenubarItem
@@ -261,10 +261,8 @@ export default function DashboardShell({
               </ScrollArea>
 
               <footer className="neo-footer">
-                <span>KaziFlow dashboard shell</span>
-                <span>
-                  Feature-based UI rebuilt with neobrutalist components
-                </span>
+                <span>KaziFlow workspace</span>
+                <span>Projects, handoffs, and delivery health in one view</span>
               </footer>
             </section>
           </main>

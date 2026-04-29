@@ -16,7 +16,7 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
     <AuthShell
       activeTab="login"
       title="Welcome back"
-      subtitle="Access your workspace or assemble a new KaziFlow account."
+      subtitle="Access your workspace and keep the day moving."
       message={searchParams?.message}
     >
       <form action={loginUser} className="auth-form">

@@ -138,7 +138,7 @@ export default function SettingsView() {
                       </FormItem>
                     )}
                   />
-                  <div className="flex items-center justify-between rounded-base border-2 border-border bg-main p-4 text-main-foreground">
+                  <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="font-heading">Dark mode</p>
                       <p className="text-sm">Toggle the whole app theme.</p>
@@ -180,7 +180,7 @@ export default function SettingsView() {
           <div>
             <h2 className="neo-section-title">Theme palette</h2>
             <p className="neo-section-subtitle">
-              Choose a palette inspired by Invincible costumes and factions.
+              Choose the visual tone for your workspace.
             </p>
           </div>
         </div>

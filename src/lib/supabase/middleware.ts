@@ -1,10 +1,17 @@
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { requiredEnv, supabasePublishableKey } from '@/src/lib/env'
+
+type ResponseCookie = {
+  name: string
+  value: string
+  options: CookieOptions
+}
 
 export async function updateSession(request: NextRequest) {
   const publicPaths = ['/login', '/register', '/auth/callback']
   const isPublicPath = publicPaths.some((path) => request.nextUrl.pathname.startsWith(path))
+  let cookiesToSet: ResponseCookie[] = []
 
   let response = NextResponse.next({
     request: {
@@ -17,26 +24,20 @@ export async function updateSession(request: NextRequest) {
     supabasePublishableKey(),
     {
       cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value
+        getAll() {
+          return request.cookies.getAll()
         },
-        set(name: string, value: string, options) {
-          request.cookies.set({ name, value, ...options })
+        setAll(cookies) {
+          cookiesToSet = cookies
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({
             request: {
               headers: request.headers,
             },
           })
-          response.cookies.set({ name, value, ...options })
-        },
-        remove(name: string, options) {
-          request.cookies.set({ name, value: '', ...options })
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options)
           })
-          response.cookies.set({ name, value: '', ...options })
         },
       },
     },
@@ -46,15 +47,23 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  function redirectWithSessionCookies(url: URL) {
+    const redirectResponse = NextResponse.redirect(url)
+    cookiesToSet.forEach(({ name, value, options }) => {
+      redirectResponse.cookies.set(name, value, options)
+    })
+    return redirectResponse
+  }
+
   if (!user && !isPublicPath) {
     const redirectUrl = request.nextUrl.clone()
     redirectUrl.pathname = '/login'
     redirectUrl.searchParams.set('message', 'Log in to continue')
-    return NextResponse.redirect(redirectUrl)
+    return redirectWithSessionCookies(redirectUrl)
   }
 
   if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/register')) {
-    return NextResponse.redirect(new URL('/', request.url))
+    return redirectWithSessionCookies(new URL('/', request.url))
   }
 
   return response

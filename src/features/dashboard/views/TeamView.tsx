@@ -84,7 +84,7 @@ export default function TeamView() {
             <CardHeader>
               <CardTitle>Capacity meter</CardTitle>
               <CardDescription>
-                Live read on workload across squads.
+                Live read on workload across teams.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -189,10 +189,10 @@ export default function TeamView() {
               ].map((message) => (
                 <div
                   key={message}
-                  className="flex items-center justify-between gap-3 rounded-base border-2 border-border bg-secondary-background p-3"
+                  className="flex flex-col items-stretch gap-3 rounded-base border-2 border-border bg-secondary-background p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="text-sm">{message}</span>
-                  <Button size="sm" variant="neutral">
+                  <Button size="sm" variant="neutral" className="sm:w-auto">
                     <NeoIcon name="message" size={18} /> Reply
                   </Button>
                 </div>

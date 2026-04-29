@@ -27,26 +27,26 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const paletteOptions: ThemePaletteOption[] = [
   {
     id: "invincible",
-    label: "Sea Salt",
-    description: "Hero gold, cobalt, and crimson energy.",
+    label: "Classic",
+    description: "Warm gold with clear blue and red accents.",
     swatches: ["#ffd54b", "#2f55ff", "#ff3b30"],
   },
   {
     id: "omniman",
-    label: "Think!!",
-    description: "Imperial red with crisp black and white contrast.",
+    label: "Signal",
+    description: "High-contrast red for urgent operational boards.",
     swatches: ["#e53935", "#111111", "#f5f5f5"],
   },
   {
     id: "viltrumite",
-    label: "Worm!",
-    description: "Boring minimalism.",
+    label: "Neutral",
+    description: "Quiet grayscale for dense daily review.",
     swatches: ["#8f8f8f", "#d4d4d4", "#444444"],
   },
   {
     id: "oliver",
-    label: "Bruh bruh",
-    description: "Emerald grit with cosmic violet accents.",
+    label: "Growth",
+    description: "Green and violet accents for planning spaces.",
     swatches: ["#2aa05a", "#124d3a", "#7d47b5"],
   },
 ];

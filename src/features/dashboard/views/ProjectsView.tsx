@@ -89,7 +89,7 @@ const columns: ColumnDef<WorkRow>[] = [
     header: "Priority",
     cell: ({ row }) => (
       <Badge
-        className={row.getValue("priority") === "High" ? "bg-[#ff4d50]" : ""}
+        className={row.getValue("priority") === "High" ? "bg-danger" : ""}
       >
         {row.getValue("priority")}
       </Badge>
@@ -219,7 +219,7 @@ export default function ProjectsView() {
               filterPlaceholder="Filter tasks..."
             />
           </CardContent>
-          <CardFooter>
+          <CardFooter className="overflow-x-auto">
             <Pagination>
               <PaginationContent>
                 <PaginationItem>

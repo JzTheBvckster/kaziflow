@@ -52,7 +52,7 @@ export const chartData = [
 
 export const chartConfig = {
   done: { label: "Done", color: "var(--main)" },
-  blocked: { label: "Blocked", color: "#ff4d50" },
+  blocked: { label: "Blocked", color: "var(--danger)" },
 }
 
 export const teamMembers = [
@@ -63,7 +63,7 @@ export const teamMembers = [
 ]
 
 export const teamSignals = [
-  { label: "Standups", value: "4", detail: "Two squads today" },
+  { label: "Standups", value: "4", detail: "Two teams today" },
   { label: "Handoffs", value: "7", detail: "Awaiting confirmation" },
   { label: "Coverage", value: "92%", detail: "On-call rotation" },
 ]

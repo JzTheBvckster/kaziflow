@@ -75,8 +75,10 @@ import {
   projectOptions,
   stats,
 } from "@/src/features/dashboard/data";
+import { useIsMobile } from "@/src/hooks/use-mobile";
 
 export default function DashboardHome() {
+  const isMobile = useIsMobile();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     new Date(),
   );
@@ -85,8 +87,8 @@ export default function DashboardHome() {
     <>
       <section className="neo-hero">
         <div>
-          <Badge className="mb-4">Comic-clean operations</Badge>
-          <h1>The work is loud, the layout is clean.</h1>
+          <Badge className="mb-4">Operations overview</Badge>
+          <h1>Today&apos;s work, owners, and blockers.</h1>
           <p>
             A focused cockpit for planning, shipping, and unblocking. The
             dashboard highlights delivery pressure, upcoming work, and lanes
@@ -233,7 +235,7 @@ export default function DashboardHome() {
                 mode="single"
                 selected={selectedDate}
                 onSelect={setSelectedDate}
-                className="rounded-base border-2 border-border"
+                className="mx-auto w-full max-w-[20rem] rounded-base border-2 border-border"
               />
             </CardContent>
           </Card>
@@ -258,7 +260,7 @@ export default function DashboardHome() {
               </CardHeader>
               <CardContent>
                 <ResizablePanelGroup
-                  orientation="horizontal"
+                  orientation={isMobile ? "vertical" : "horizontal"}
                   className="min-h-[220px] rounded-base border-2 border-border"
                 >
                   <ResizablePanel defaultSize={55} className="p-4">
@@ -308,7 +310,7 @@ export default function DashboardHome() {
               Carousel for the nearest project lanes.
             </CardDescription>
           </CardHeader>
-          <CardContent className="px-12">
+          <CardContent className="px-4 sm:px-12">
             <Carousel>
               <CarouselContent>
                 {projectOptions.map((project) => (
