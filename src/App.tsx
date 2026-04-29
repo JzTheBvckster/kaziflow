@@ -1,5 +1,8 @@
+'use client'
+
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { ConfirmDialog, Footer, Sidebar, Topbar } from './components'
 import { DashboardPage } from './pages/DashboardPage'
 import { ProjectDetailPage } from './pages/ProjectDetailPage'
@@ -8,7 +11,6 @@ import { SettingsPage } from './pages/SettingsPage'
 import { TaskDetailPage } from './pages/TaskDetailPage'
 import { TeamPage } from './pages/TeamPage'
 import { WorkspacesPage } from './pages/WorkspacesPage'
-import './App.css'
 
 const workspaces = [
   { label: 'Growth Team', value: 'growth' },
@@ -17,7 +19,7 @@ const workspaces = [
   { label: 'Field Teams', value: 'field' },
 ]
 
-const profile = {
+const defaultProfile = {
   name: 'Admin User',
   role: 'Workspace captain',
   email: 'admin@kaziflow.app',
@@ -133,35 +135,37 @@ const teamMembers = [
   { name: 'Daniel', role: 'Enablement lead', status: 'Away' },
 ]
 
-function App() {
-  const [theme, setTheme] = useState(() => {
+type AppProps = {
+  initialProfile?: {
+    name: string
+    role: string
+    email: string
+  }
+}
+
+function App({ initialProfile = defaultProfile }: AppProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const [theme, setTheme] = useState<'dark' | 'light'>('light')
+  const [selectedWorkspace, setSelectedWorkspace] = useState('growth')
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const currentPath = pathname || '/'
+
+  useEffect(() => {
     const savedTheme = localStorage.getItem('kaziflow-theme')
 
     if (savedTheme === 'dark' || savedTheme === 'light') {
-      return savedTheme
+      setTheme(savedTheme)
+      return
     }
 
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
-  })
-  const [selectedWorkspace, setSelectedWorkspace] = useState('growth')
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
-  const [currentPath, setCurrentPath] = useState(window.location.pathname)
+    setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('kaziflow-theme', theme)
   }, [theme])
-
-  useEffect(() => {
-    function handlePopState() {
-      setCurrentPath(window.location.pathname)
-    }
-
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
 
   const isDark = theme === 'dark'
   const selectedWorkspaceLabel =
@@ -188,8 +192,7 @@ function App() {
   )
 
   function navigate(href: string) {
-    window.history.pushState({}, '', href)
-    setCurrentPath(href)
+    router.push(href)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -203,7 +206,7 @@ function App() {
       <Topbar
         title={pageMeta.title}
         subtitle={pageMeta.subtitle}
-        profile={profile}
+        profile={initialProfile}
         isDark={isDark}
         workspaces={workspaces}
         selectedWorkspace={selectedWorkspace}
