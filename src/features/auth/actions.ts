@@ -1,0 +1,101 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { prisma } from '@/src/lib/prisma'
+import { createClient } from '@/src/lib/supabase/server'
+
+function getField(formData: FormData, name: string) {
+  return String(formData.get(name) || '').trim()
+}
+
+function authRedirect(path: string, message: string) {
+  redirect(`${path}?message=${encodeURIComponent(message)}`)
+}
+
+export async function registerUser(formData: FormData) {
+  const fullName = getField(formData, 'fullName')
+  const email = getField(formData, 'email')
+  const password = getField(formData, 'password')
+
+  if (!fullName || !email || !password) {
+    authRedirect('/register', 'Enter your name, email, and password')
+  }
+
+  const supabase = createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+      },
+    },
+  })
+
+  if (error) {
+    authRedirect('/register', error.message)
+  }
+
+  if (data.user) {
+    await prisma.profile.upsert({
+      where: { id: data.user.id },
+      create: {
+        id: data.user.id,
+        email,
+        fullName,
+      },
+      update: {
+        email,
+        fullName,
+      },
+    })
+  }
+
+  if (!data.session) {
+    authRedirect('/login', 'Account created. Check your email to confirm your account, then log in.')
+  }
+
+  redirect('/')
+}
+
+export async function loginUser(formData: FormData) {
+  const email = getField(formData, 'email')
+  const password = getField(formData, 'password')
+
+  if (!email || !password) {
+    authRedirect('/login', 'Enter your email and password')
+  }
+
+  const supabase = createClient()
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  })
+
+  if (error) {
+    authRedirect('/login', error.message)
+  }
+
+  if (data.user) {
+    await prisma.profile.upsert({
+      where: { id: data.user.id },
+      create: {
+        id: data.user.id,
+        email: data.user.email || email,
+        fullName: data.user.user_metadata?.full_name || null,
+      },
+      update: {
+        email: data.user.email || email,
+        fullName: data.user.user_metadata?.full_name || undefined,
+      },
+    })
+  }
+
+  redirect('/')
+}
+
+export async function logoutUser() {
+  const supabase = createClient()
+  await supabase.auth.signOut()
+  redirect('/login?message=You have been logged out')
+}

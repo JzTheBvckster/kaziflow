@@ -1,9 +1,9 @@
 import { createBrowserClient } from '@supabase/ssr'
-import { requiredEnv } from '@/src/lib/env'
+import { requiredEnv, supabasePublishableKey } from '@/src/lib/env'
 
 export function createClient() {
   return createBrowserClient(
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
-    requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+    supabasePublishableKey(),
   )
 }

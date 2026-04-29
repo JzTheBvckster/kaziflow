@@ -1,13 +1,13 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { requiredEnv } from '@/src/lib/env'
+import { requiredEnv, supabasePublishableKey } from '@/src/lib/env'
 
 export function createClient() {
   const cookieStore = cookies()
 
   return createServerClient(
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
-    requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+    supabasePublishableKey(),
     {
       cookies: {
         get(name: string) {

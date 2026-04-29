@@ -7,3 +7,11 @@ export function requiredEnv(name: string) {
 
   return value
 }
+
+export function supabasePublishableKey() {
+  return (
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    requiredEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')
+  )
+}

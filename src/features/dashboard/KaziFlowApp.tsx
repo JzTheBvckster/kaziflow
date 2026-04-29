@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { ConfirmDialog, Footer, Sidebar, Topbar } from './components'
-import { DashboardPage } from './pages/DashboardPage'
-import { ProjectDetailPage } from './pages/ProjectDetailPage'
-import { ProjectsPage } from './pages/ProjectsPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { TaskDetailPage } from './pages/TaskDetailPage'
-import { TeamPage } from './pages/TeamPage'
-import { WorkspacesPage } from './pages/WorkspacesPage'
+import { DashboardPage } from './views/DashboardPage'
+import { ProjectDetailPage } from './views/ProjectDetailPage'
+import { ProjectsPage } from './views/ProjectsPage'
+import { SettingsPage } from './views/SettingsPage'
+import { TaskDetailPage } from './views/TaskDetailPage'
+import { TeamPage } from './views/TeamPage'
+import { WorkspacesPage } from './views/WorkspacesPage'
 
 const workspaces = [
   { label: 'Growth Team', value: 'growth' },
@@ -29,7 +29,7 @@ const profileOptions = [
   { label: 'Edit profile', href: '/settings' },
   { label: 'Settings', href: '/settings' },
   { label: 'Notifications', href: '/settings' },
-  { label: 'Log out', href: '/' },
+  { label: 'Log out', href: '/logout' },
 ]
 
 const projectSummaries = [
@@ -143,7 +143,7 @@ type AppProps = {
   }
 }
 
-function App({ initialProfile = defaultProfile }: AppProps) {
+function KaziFlowApp({ initialProfile = defaultProfile }: AppProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [theme, setTheme] = useState<'dark' | 'light'>('light')
@@ -344,4 +344,4 @@ function getPageMeta(route: Route) {
   return { title: 'Dashboard', subtitle: 'Track the work that needs your attention right now.' }
 }
 
-export default App
+export default KaziFlowApp

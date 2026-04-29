@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import '../src/index.css'
-import '../src/App.css'
+import '../src/features/dashboard/dashboard.css'
 
 export const metadata: Metadata = {
   title: 'KaziFlow',
