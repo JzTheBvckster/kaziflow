@@ -5,26 +5,12 @@ import { requiredEnv, supabasePublishableKey } from '@/src/lib/env'
 export async function updateSession(request: NextRequest) {
   const publicPaths = ['/login', '/register', '/auth/callback']
   const isPublicPath = publicPaths.some((path) => request.nextUrl.pathname.startsWith(path))
-  const hasSupabaseSessionCookie = request.cookies
-    .getAll()
-    .some((cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('auth-token'))
 
   let response = NextResponse.next({
     request: {
       headers: request.headers,
     },
   })
-
-  if (!hasSupabaseSessionCookie) {
-    if (isPublicPath) {
-      return response
-    }
-
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/login'
-    redirectUrl.searchParams.set('message', 'Log in to continue')
-    return NextResponse.redirect(redirectUrl)
-  }
 
   const supabase = createServerClient(
     requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),

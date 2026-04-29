@@ -59,6 +59,33 @@ export default function RegisterPage({ searchParams }: RegisterPageProps) {
         </label>
         <Button className="auth-submit" type="submit">Create account</Button>
         <p className="auth-fine-print">Start with a clean workspace. No credit card required.</p>
+        <div className="auth-divider">or continue with</div>
+        <div className="auth-social-grid">
+          <Button className="auth-social-button" type="button" variant="neutral">
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#github-icon" />
+            </svg>
+            <span>GitHub</span>
+          </Button>
+          <Button className="auth-social-button" type="button" variant="neutral">
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#discord-icon" />
+            </svg>
+            <span>Discord</span>
+          </Button>
+          <Button className="auth-social-button" type="button" variant="neutral">
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#x-icon" />
+            </svg>
+            <span>X</span>
+          </Button>
+          <Button className="auth-social-button" type="button" variant="neutral">
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#bluesky-icon" />
+            </svg>
+            <span>Bluesky</span>
+          </Button>
+        </div>
       </form>
     </AuthShell>
   )

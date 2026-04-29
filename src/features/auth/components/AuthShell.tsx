@@ -1,58 +1,69 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import Link from "next/link";
+import { ThemeProvider, useTheme } from "@/src/features/dashboard/theme";
 
 type AuthShellProps = {
-  activeTab: 'login' | 'register'
-  title: string
-  subtitle: string
-  message?: string
-  children: React.ReactNode
+  activeTab: "login" | "register";
+  title: string;
+  subtitle: string;
+  message?: string;
+  children: React.ReactNode;
+};
+
+export function AuthShell({
+  activeTab,
+  title,
+  subtitle,
+  message,
+  children,
+}: AuthShellProps) {
+  return (
+    <ThemeProvider>
+      <AuthShellContent
+        activeTab={activeTab}
+        title={title}
+        subtitle={subtitle}
+        message={message}
+      >
+        {children}
+      </AuthShellContent>
+    </ThemeProvider>
+  );
 }
 
-export function AuthShell({ activeTab, title, subtitle, message, children }: AuthShellProps) {
-  const [theme, setTheme] = useState<'dark' | 'light'>('light')
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('kaziflow-theme')
-
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      setTheme(savedTheme)
-      return
-    }
-
-    setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-  }, [])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('kaziflow-theme', theme)
-  }, [theme])
-
-  const isDark = theme === 'dark'
-
+function AuthShellContent({
+  activeTab,
+  title,
+  subtitle,
+  message,
+  children,
+}: AuthShellProps) {
+  const { isDark, toggleTheme } = useTheme();
   return (
     <main className="auth-layout">
       <button
         className="auth-theme-toggle"
         type="button"
         aria-pressed={isDark}
-        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+        onClick={toggleTheme}
       >
-        {isDark ? 'Light mode' : 'Dark mode'}
+        {isDark ? "Light mode" : "Dark mode"}
       </button>
 
       <section className="auth-brand-panel" aria-label="KaziFlow welcome">
         <div className="auth-brand" aria-label="KaziFlow">
-          <span className="auth-brand-mark">K</span>
+          <span className="auth-brand-mark">
+            <img src="/favicon.svg" alt="" aria-hidden="true" />
+          </span>
           <span>KaziFlow</span>
         </div>
 
         <div className="auth-brand-copy">
           <h1>Ready for action.</h1>
           <p>
-            Punch through scattered tasks, approvals, and team handoffs from one bold command center.
+            Punch through scattered tasks, approvals, and team handoffs from one
+            bold command center.
           </p>
           <div className="auth-metric-row" aria-label="Workspace highlights">
             <div className="auth-metric">
@@ -78,7 +89,7 @@ export function AuthShell({ activeTab, title, subtitle, message, children }: Aut
             className="auth-tab-button"
             href="/login"
             role="tab"
-            aria-selected={activeTab === 'login'}
+            aria-selected={activeTab === "login"}
           >
             Login
           </Link>
@@ -86,7 +97,7 @@ export function AuthShell({ activeTab, title, subtitle, message, children }: Aut
             className="auth-tab-button"
             href="/register"
             role="tab"
-            aria-selected={activeTab === 'register'}
+            aria-selected={activeTab === "register"}
           >
             Sign up
           </Link>
@@ -97,5 +108,5 @@ export function AuthShell({ activeTab, title, subtitle, message, children }: Aut
         {message ? <p className="auth-message">{message}</p> : null}
       </section>
     </main>
-  )
+  );
 }

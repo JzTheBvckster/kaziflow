@@ -31,12 +31,6 @@ import {
   MenubarSeparator,
   MenubarTrigger,
 } from "@/src/components/ui/menubar";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-} from "@/src/components/ui/navigation-menu";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import {
   Sidebar,
@@ -115,7 +109,9 @@ export default function DashboardShell({
           <main className="neo-shell">
             <Sidebar collapsible="none" className="neo-sidebar">
               <SidebarHeader className="neo-brand">
-                <div className="neo-logo">KF</div>
+                <div className="neo-logo">
+                  <img src="/favicon.svg" alt="" aria-hidden="true" />
+                </div>
                 <div>
                   <p className="font-heading text-xl">KaziFlow</p>
                   <p className="text-sm">Work comic board</p>
@@ -208,20 +204,6 @@ export default function DashboardShell({
                     </BreadcrumbList>
                   </Breadcrumb>
                 </div>
-
-                <NavigationMenu className="hidden lg:flex">
-                  <NavigationMenuList>
-                    {navItems.map((item) => (
-                      <NavigationMenuItem key={item.href}>
-                        <NavigationMenuLink asChild>
-                          <Link className="neo-nav-link" href={item.href}>
-                            {item.label}
-                          </Link>
-                        </NavigationMenuLink>
-                      </NavigationMenuItem>
-                    ))}
-                  </NavigationMenuList>
-                </NavigationMenu>
 
                 <div className="neo-actions">
                   <Menubar>

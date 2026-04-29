@@ -1,14 +1,14 @@
-import { loginUser } from './actions'
-import { AuthShell } from '@/src/features/auth/components/AuthShell'
-import { Button } from '@/src/components/ui/button'
-import { Input } from '@/src/components/ui/input'
-import { Label } from '@/src/components/ui/label'
+import { loginUser } from "./actions";
+import { AuthShell } from "@/src/features/auth/components/AuthShell";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
 
 type LoginPageProps = {
   searchParams?: {
-    message?: string
-  }
-}
+    message?: string;
+  };
+};
 
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
@@ -49,19 +49,53 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
           </label>
           <a href="#">Forgot password?</a>
         </div>
-        <Button className="auth-submit" type="submit">Login to KaziFlow</Button>
+        <Button className="auth-submit" type="submit">
+          Login to KaziFlow
+        </Button>
         <div className="auth-divider">or continue with</div>
         <div className="auth-social-grid">
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <span className="auth-social-icon" aria-hidden="true">G</span>
-            <span>Google</span>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#github-icon" />
+            </svg>
+            <span>GitHub</span>
           </Button>
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <span className="auth-social-icon" aria-hidden="true">M</span>
-            <span>Microsoft</span>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#discord-icon" />
+            </svg>
+            <span>Discord</span>
+          </Button>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#x-icon" />
+            </svg>
+            <span>X</span>
+          </Button>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <svg className="auth-social-icon" aria-hidden="true">
+              <use href="/icons.svg#bluesky-icon" />
+            </svg>
+            <span>Bluesky</span>
           </Button>
         </div>
       </form>
     </AuthShell>
-  )
+  );
 }

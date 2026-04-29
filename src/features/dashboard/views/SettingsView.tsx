@@ -35,7 +35,7 @@ type SettingsValues = {
 };
 
 export default function SettingsView() {
-  const { isDark, setTheme, toggleTheme } = useTheme();
+  const { isDark, setTheme, toggleTheme, palette, palettes, setPalette } = useTheme();
   const form = useForm<SettingsValues>({
     defaultValues: {
       workspaceName: "KaziFlow HQ",
@@ -168,6 +168,47 @@ export default function SettingsView() {
               <Button variant="neutral">View color tokens</Button>
             </CardContent>
           </Card>
+        </div>
+      </section>
+
+      <section className="neo-section">
+        <div className="neo-section-header">
+          <div>
+            <h2 className="neo-section-title">Theme palette</h2>
+            <p className="neo-section-subtitle">
+              Choose a palette inspired by Invincible costumes and factions.
+            </p>
+          </div>
+        </div>
+        <div className="neo-palette-grid">
+          {palettes.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={
+                option.id === palette
+                  ? "neo-palette-card is-active"
+                  : "neo-palette-card"
+              }
+              onClick={() => setPalette(option.id)}
+              aria-pressed={option.id === palette}
+            >
+              <div className="neo-palette-header">
+                <span className="neo-palette-title">{option.label}</span>
+                {option.id === palette ? <Badge>Active</Badge> : null}
+              </div>
+              <p className="neo-palette-desc">{option.description}</p>
+              <div className="neo-palette-swatches">
+                {option.swatches.map((swatch) => (
+                  <span
+                    key={swatch}
+                    className="neo-palette-swatch"
+                    style={{ backgroundColor: swatch }}
+                  />
+                ))}
+              </div>
+            </button>
+          ))}
         </div>
       </section>
     </>
