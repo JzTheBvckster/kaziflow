@@ -97,8 +97,8 @@
 
 :root[data-theme="dark"] {
   --background: #111111;
-  --secondary-background: #fff4e0;
-  --foreground: #000000;
+  --secondary-background: #1f1f1f;
+  --foreground: #fff4e0;
   --main-foreground: #000000;
   --main: #06d6a0;
   --border: #000000;
@@ -106,16 +106,17 @@
   --overlay: rgba(0, 0, 0, 0.8);
   --chart-active-dot: #ffffff;
   --bg: #111111;
-  --panel: #fff4e0;
+  --panel: #1f1f1f;
   --panel-strong: #ffd166;
-  --surface: #fff4e0;
-  --surface-raised: #ffffff;
-  --surface-soft: #ffd166;
+  --surface: #1f1f1f;
+  --surface-raised: #2a2a2a;
+  --surface-soft: #111111;
   --surface-tint: #06d6a0;
-  --ink: #000000;
-  --muted: #202020;
+  --ink: #fff4e0;
+  --ink-contrast: #000000;
+  --muted: #fff4e0;
   --line: #000000;
-  --field: #ffffff;
+  --field: #2a2a2a;
   --primary: #06d6a0;
   --primary-dark: #118ab2;
   --accent: #ffd166;
@@ -124,6 +125,7 @@
   --warning: #ffd166;
   --info: #a06cd5;
   --on-strong: #000000;
+  --focus-ring: #ffd166;
   color-scheme: dark;
 }
 
