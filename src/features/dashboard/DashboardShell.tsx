@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CommandIcon, LogOut, MoreHorizontal, PanelLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -15,6 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@/src/components/ui/breadcrumb";
 import { Button } from "@/src/components/ui/button";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -110,7 +110,7 @@ export default function DashboardShell({
             <Sidebar collapsible="none" className="neo-sidebar">
               <SidebarHeader className="neo-brand">
                 <div className="neo-logo">
-                  <img src="/favicon.svg" alt="" aria-hidden="true" />
+                  <NeoIcon name="letterK" size={54} className="neo-logo-icon" />
                 </div>
                 <div>
                   <p className="font-heading text-xl">KaziFlow</p>
@@ -125,7 +125,6 @@ export default function DashboardShell({
                     <SidebarInput placeholder="Find work..." />
                     <SidebarMenu className="mt-3">
                       {navItems.map((item) => {
-                        const Icon = item.icon;
                         const isActive =
                           item.href === "/"
                             ? pathname === "/"
@@ -138,7 +137,7 @@ export default function DashboardShell({
                               onClick={() => goTo(item.href)}
                               tooltip={item.label}
                             >
-                              <Icon />
+                              <NeoIcon name={item.icon} size={20} />
                               <span>{item.label}</span>
                             </SidebarMenuButton>
                             {item.label === "Projects" ? (
@@ -165,7 +164,7 @@ export default function DashboardShell({
                     <button className="neo-profile">
                       <Avatar>
                         <AvatarImage
-                          src="/favicon.svg"
+                          src="/icons/neubrutalism/letter-a.svg"
                           alt={initialProfile.name}
                         />
                         <AvatarFallback>AU</AvatarFallback>
@@ -188,7 +187,7 @@ export default function DashboardShell({
               <header className="neo-topbar">
                 <div className="neo-topbar-left">
                   <SidebarTrigger className="md:hidden">
-                    <PanelLeft />
+                    <NeoIcon name="menu" size={20} />
                   </SidebarTrigger>
                   <Breadcrumb>
                     <BreadcrumbList>
@@ -209,7 +208,7 @@ export default function DashboardShell({
                   <Menubar>
                     <MenubarMenu>
                       <MenubarTrigger>
-                        <CommandIcon className="size-4" />
+                        <NeoIcon name="apps" size={18} />
                         Command
                       </MenubarTrigger>
                       <MenubarContent>
@@ -236,7 +235,7 @@ export default function DashboardShell({
                         variant="neutral"
                         aria-label="Account menu"
                       >
-                        <MoreHorizontal />
+                        <NeoIcon name="menu" size={20} />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -249,7 +248,7 @@ export default function DashboardShell({
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link href="/logout">
-                          <LogOut /> Logout
+                          <NeoIcon name="exit" size={18} /> Logout
                         </Link>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

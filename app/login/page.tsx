@@ -3,6 +3,7 @@ import { AuthShell } from "@/src/features/auth/components/AuthShell";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
+import Image from "next/image";
 
 type LoginPageProps = {
   searchParams?: {
@@ -59,40 +60,30 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
             type="button"
             variant="neutral"
           >
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#github-icon" />
-            </svg>
+            <Image
+              className="auth-social-icon"
+              src="/social/google.svg"
+              alt=""
+              width={48}
+              height={48}
+              aria-hidden="true"
+            />
+            <span>Google</span>
+          </Button>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <Image
+              className="auth-social-icon"
+              src="/social/github.svg"
+              alt=""
+              width={48}
+              height={48}
+              aria-hidden="true"
+            />
             <span>GitHub</span>
-          </Button>
-          <Button
-            className="auth-social-button"
-            type="button"
-            variant="neutral"
-          >
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#discord-icon" />
-            </svg>
-            <span>Discord</span>
-          </Button>
-          <Button
-            className="auth-social-button"
-            type="button"
-            variant="neutral"
-          >
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#x-icon" />
-            </svg>
-            <span>X</span>
-          </Button>
-          <Button
-            className="auth-social-button"
-            type="button"
-            variant="neutral"
-          >
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#bluesky-icon" />
-            </svg>
-            <span>Bluesky</span>
           </Button>
         </div>
       </form>

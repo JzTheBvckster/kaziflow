@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, MessageSquare } from "lucide-react";
 
 import {
   Accordion,
@@ -12,6 +11,7 @@ import {
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
   CardContent,
@@ -50,8 +50,12 @@ export default function TeamView() {
           <p>Stay ahead of the handoffs, ownership, and team health signals.</p>
         </div>
         <div className="neo-hero-actions">
-          <Button>Message team</Button>
-          <Button variant="neutral">Invite member</Button>
+          <Button>
+            <NeoIcon name="message" size={20} /> Message team
+          </Button>
+          <Button variant="neutral">
+            <NeoIcon name="add" size={20} /> Invite member
+          </Button>
         </div>
       </section>
 
@@ -161,7 +165,7 @@ export default function TeamView() {
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-3 rounded-base border-2 border-border bg-secondary-background p-4">
                   <div className="mb-3 flex items-center gap-2 font-heading">
-                    <Bell className="size-4" /> Notification preview
+                    <NeoIcon name="attention" size={20} /> Notification preview
                   </div>
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="mt-2 h-4 w-1/2" />
@@ -189,7 +193,7 @@ export default function TeamView() {
                 >
                   <span className="text-sm">{message}</span>
                   <Button size="sm" variant="neutral">
-                    <MessageSquare className="size-4" /> Reply
+                    <NeoIcon name="message" size={18} /> Reply
                   </Button>
                 </div>
               ))}

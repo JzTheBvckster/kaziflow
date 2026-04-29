@@ -1,15 +1,14 @@
-import type { LucideIcon } from "lucide-react"
-import { FolderKanban, Home, Settings, Users } from "lucide-react"
+import type { NeoIconName } from "@/src/components/ui/neo-icon"
 
 export type NavItem = {
   label: string
   href: string
-  icon: LucideIcon
+  icon: NeoIconName
 }
 
 export const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: Home },
-  { label: "Projects", href: "/projects", icon: FolderKanban },
-  { label: "Team", href: "/team", icon: Users },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Dashboard", href: "/", icon: "layout" },
+  { label: "Projects", href: "/projects", icon: "folder" },
+  { label: "Team", href: "/team", icon: "apps" },
+  { label: "Settings", href: "/settings", icon: "filters" },
 ]

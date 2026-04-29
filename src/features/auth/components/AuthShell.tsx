@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import { ThemeProvider, useTheme } from "@/src/features/dashboard/theme";
 
 type AuthShellProps = {
@@ -54,7 +55,7 @@ function AuthShellContent({
       <section className="auth-brand-panel" aria-label="KaziFlow welcome">
         <div className="auth-brand" aria-label="KaziFlow">
           <span className="auth-brand-mark">
-            <img src="/favicon.svg" alt="" aria-hidden="true" />
+            <NeoIcon name="letterK" size={42} />
           </span>
           <span>KaziFlow</span>
         </div>

@@ -1,5 +1,4 @@
-import type { LucideIcon } from "lucide-react"
-import { AlertCircle, CheckCircle2, FolderKanban, Zap } from "lucide-react"
+import type { NeoIconName } from "@/src/components/ui/neo-icon"
 
 export type WorkRow = {
   task: string
@@ -12,7 +11,7 @@ export type StatItem = {
   label: string
   value: string
   detail: string
-  icon: LucideIcon
+  icon: NeoIconName
 }
 
 export const feedItems = [
@@ -23,10 +22,10 @@ export const feedItems = [
 ]
 
 export const stats: StatItem[] = [
-  { label: "Active projects", value: "12", detail: "3 launch this week", icon: FolderKanban },
-  { label: "Tasks shipped", value: "84", detail: "+18% this sprint", icon: CheckCircle2 },
-  { label: "Open blockers", value: "6", detail: "2 need review", icon: AlertCircle },
-  { label: "Team capacity", value: "72%", detail: "Healthy load", icon: Zap },
+  { label: "Active projects", value: "12", detail: "3 launch this week", icon: "folder" },
+  { label: "Tasks shipped", value: "84", detail: "+18% this sprint", icon: "check" },
+  { label: "Open blockers", value: "6", detail: "2 need review", icon: "attention" },
+  { label: "Team capacity", value: "72%", detail: "Healthy load", icon: "analytics" },
 ]
 
 export const workRows: WorkRow[] = [

@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-import { Menu, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Calendar } from "@/src/components/ui/calendar";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
   CardAction,
@@ -97,7 +97,7 @@ export default function DashboardHome() {
           <Dialog>
             <DialogTrigger asChild>
               <Button>
-                <Plus /> New sprint
+                <NeoIcon name="add" size={20} /> New sprint
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -127,7 +127,7 @@ export default function DashboardHome() {
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="neutral">
-                <Menu /> Quick scan
+                <NeoIcon name="menu" size={20} /> Quick scan
               </Button>
             </SheetTrigger>
             <SheetContent>
@@ -170,12 +170,12 @@ export default function DashboardHome() {
           <Badge>Live now</Badge>
         </div>
         <div className="neo-stats">
-          {stats.map(({ label, value, detail, icon: Icon }) => (
+          {stats.map(({ label, value, detail, icon }) => (
             <Card key={label}>
               <CardHeader>
                 <CardTitle>{label}</CardTitle>
                 <CardAction>
-                  <Icon className="size-5" />
+                  <NeoIcon name={icon} size={28} />
                 </CardAction>
               </CardHeader>
               <CardContent>

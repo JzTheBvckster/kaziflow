@@ -1,11 +1,11 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
   CardContent,
@@ -57,8 +57,12 @@ export default function SettingsView() {
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Button variant="neutral">Reset defaults</Button>
-          <Button>Share settings</Button>
+          <Button variant="neutral">
+            <NeoIcon name="close" size={20} /> Reset defaults
+          </Button>
+          <Button>
+            <NeoIcon name="upload" size={20} /> Share settings
+          </Button>
         </div>
       </section>
 
@@ -147,7 +151,7 @@ export default function SettingsView() {
                     />
                   </div>
                   <Button type="submit">
-                    <Sparkles /> Save settings
+                    <NeoIcon name="check" size={20} /> Save settings
                   </Button>
                 </form>
               </Form>

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertCircle, ClipboardList, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
@@ -19,6 +18,7 @@ import {
 } from "@/src/components/ui/alert-dialog";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
   CardContent,
@@ -113,8 +113,12 @@ export default function ProjectsView() {
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Button>New project</Button>
-          <Button variant="neutral">Export status</Button>
+          <Button>
+            <NeoIcon name="add" size={20} /> New project
+          </Button>
+          <Button variant="neutral">
+            <NeoIcon name="download" size={20} /> Export status
+          </Button>
         </div>
       </section>
 
@@ -194,7 +198,7 @@ export default function ProjectsView() {
           </div>
         </div>
         <Alert>
-          <AlertCircle className="size-4" />
+          <NeoIcon name="attention" size={24} />
           <AlertTitle>Review focus</AlertTitle>
           <AlertDescription>
             Two high-priority items are waiting for approval.
@@ -262,7 +266,7 @@ export default function ProjectsView() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="neutral">
-                    <ShieldCheck /> Approve release
+                    <NeoIcon name="check" size={20} /> Approve release
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
@@ -286,7 +290,7 @@ export default function ProjectsView() {
               <Drawer>
                 <DrawerTrigger asChild>
                   <Button>
-                    <ClipboardList /> Open checklist
+                    <NeoIcon name="bookmark" size={20} /> Open checklist
                   </Button>
                 </DrawerTrigger>
                 <DrawerContent>

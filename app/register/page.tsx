@@ -1,14 +1,15 @@
-import { registerUser } from '@/src/features/auth/actions'
-import { AuthShell } from '@/src/features/auth/components/AuthShell'
-import { Button } from '@/src/components/ui/button'
-import { Input } from '@/src/components/ui/input'
-import { Label } from '@/src/components/ui/label'
+import { registerUser } from "@/src/features/auth/actions";
+import { AuthShell } from "@/src/features/auth/components/AuthShell";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+import Image from "next/image";
 
 type RegisterPageProps = {
   searchParams?: {
-    message?: string
-  }
-}
+    message?: string;
+  };
+};
 
 export default function RegisterPage({ searchParams }: RegisterPageProps) {
   return (
@@ -54,39 +55,49 @@ export default function RegisterPage({ searchParams }: RegisterPageProps) {
           />
         </div>
         <label className="auth-check auth-fine-print" htmlFor="terms">
-          <input id="terms" name="terms" type="checkbox" required />
-          I agree to the terms and privacy policy.
+          <input id="terms" name="terms" type="checkbox" required />I agree to
+          the terms and privacy policy.
         </label>
-        <Button className="auth-submit" type="submit">Create account</Button>
-        <p className="auth-fine-print">Start with a clean workspace. No credit card required.</p>
+        <Button className="auth-submit" type="submit">
+          Create account
+        </Button>
+        <p className="auth-fine-print">
+          Start with a clean workspace. No credit card required.
+        </p>
         <div className="auth-divider">or continue with</div>
         <div className="auth-social-grid">
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#github-icon" />
-            </svg>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <Image
+              className="auth-social-icon"
+              src="/social/google.svg"
+              alt=""
+              width={48}
+              height={48}
+              aria-hidden="true"
+            />
+            <span>Google</span>
+          </Button>
+          <Button
+            className="auth-social-button"
+            type="button"
+            variant="neutral"
+          >
+            <Image
+              className="auth-social-icon"
+              src="/social/github.svg"
+              alt=""
+              width={48}
+              height={48}
+              aria-hidden="true"
+            />
             <span>GitHub</span>
-          </Button>
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#discord-icon" />
-            </svg>
-            <span>Discord</span>
-          </Button>
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#x-icon" />
-            </svg>
-            <span>X</span>
-          </Button>
-          <Button className="auth-social-button" type="button" variant="neutral">
-            <svg className="auth-social-icon" aria-hidden="true">
-              <use href="/icons.svg#bluesky-icon" />
-            </svg>
-            <span>Bluesky</span>
           </Button>
         </div>
       </form>
     </AuthShell>
-  )
+  );
 }

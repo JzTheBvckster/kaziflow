@@ -659,19 +659,18 @@ a:focus-visible {
 }
 
 .auth-social-icon {
-  display: inline-grid;
+  display: inline-block;
   width: 26px;
   height: 26px;
   flex: 0 0 26px;
-  place-items: center;
-  border: 3px solid #000000;
-  border-radius: 6px;
-  background: #06d6a0;
-  color: #000000;
+  object-fit: contain;
 }
 
-.auth-social-icon use {
-  transform-origin: center;
+.neo-color-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .neo-logo img {
