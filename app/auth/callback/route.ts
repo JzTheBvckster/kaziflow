@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { prisma } from '@/src/lib/prisma'
 import { createClient } from '@/src/lib/supabase/server'
 
 export async function GET(request: Request) {
@@ -20,6 +21,35 @@ export async function GET(request: Request) {
     const redirectUrl = new URL('/login', requestUrl.origin)
     redirectUrl.searchParams.set('message', error.message)
     return NextResponse.redirect(redirectUrl)
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (user?.email) {
+    try {
+      await prisma.profile.upsert({
+        where: { id: user.id },
+        create: {
+          id: user.id,
+          email: user.email,
+          fullName:
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            null,
+        },
+        update: {
+          email: user.email,
+          fullName:
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            undefined,
+        },
+      })
+    } catch (profileError) {
+      console.error('Profile sync failed after OAuth callback.', profileError)
+    }
   }
 
   return NextResponse.redirect(new URL(nextPath, requestUrl.origin))
