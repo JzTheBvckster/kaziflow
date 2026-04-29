@@ -1,5 +1,8 @@
 import { loginUser } from './actions'
 import { AuthShell } from '@/src/features/auth/components/AuthShell'
+import { Button } from '@/src/components/ui/button'
+import { Input } from '@/src/components/ui/input'
+import { Label } from '@/src/components/ui/label'
 
 type LoginPageProps = {
   searchParams?: {
@@ -17,8 +20,8 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
     >
       <form action={loginUser} className="auth-form">
         <div className="auth-field-group">
-          <label htmlFor="login-email">Email address</label>
-          <input
+          <Label htmlFor="login-email">Email address</Label>
+          <Input
             id="login-email"
             name="email"
             type="email"
@@ -28,8 +31,8 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
           />
         </div>
         <div className="auth-field-group">
-          <label htmlFor="login-password">Password</label>
-          <input
+          <Label htmlFor="login-password">Password</Label>
+          <Input
             id="login-password"
             name="password"
             type="password"
@@ -46,17 +49,17 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
           </label>
           <a href="#">Forgot password?</a>
         </div>
-        <button className="auth-submit" type="submit">Login to KaziFlow</button>
+        <Button className="auth-submit" type="submit">Login to KaziFlow</Button>
         <div className="auth-divider">or continue with</div>
         <div className="auth-social-grid">
-          <button className="auth-social-button" type="button">
+          <Button className="auth-social-button" type="button" variant="neutral">
             <span className="auth-social-icon" aria-hidden="true">G</span>
             <span>Google</span>
-          </button>
-          <button className="auth-social-button" type="button">
+          </Button>
+          <Button className="auth-social-button" type="button" variant="neutral">
             <span className="auth-social-icon" aria-hidden="true">M</span>
             <span>Microsoft</span>
-          </button>
+          </Button>
         </div>
       </form>
     </AuthShell>

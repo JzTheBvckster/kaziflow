@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "neobrutalism-components-skill": {
+      "source": "ChindanaiNaKub/neobrutalism-components-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "17f0cd83874f9a63e223f7cde432e25b47f31043b1e50a00cd7bad66d0e77788"
+    },
     "supabase": {
       "source": "supabase/agent-skills",
       "sourceType": "github",

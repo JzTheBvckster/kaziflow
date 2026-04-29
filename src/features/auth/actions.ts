@@ -12,6 +12,31 @@ function authRedirect(path: string, message: string) {
   redirect(`${path}?message=${encodeURIComponent(message)}`)
 }
 
+type ProfileInput = {
+  id: string
+  email: string
+  fullName?: string | null
+}
+
+async function syncProfile({ id, email, fullName }: ProfileInput) {
+  try {
+    await prisma.profile.upsert({
+      where: { id },
+      create: {
+        id,
+        email,
+        fullName,
+      },
+      update: {
+        email,
+        fullName: fullName || undefined,
+      },
+    })
+  } catch (error) {
+    console.error('Profile sync failed after auth. Check DATABASE_URL and DIRECT_URL.', error)
+  }
+}
+
 export async function registerUser(formData: FormData) {
   const fullName = getField(formData, 'fullName')
   const email = getField(formData, 'email')
@@ -37,17 +62,10 @@ export async function registerUser(formData: FormData) {
   }
 
   if (data.user) {
-    await prisma.profile.upsert({
-      where: { id: data.user.id },
-      create: {
-        id: data.user.id,
-        email,
-        fullName,
-      },
-      update: {
-        email,
-        fullName,
-      },
+    await syncProfile({
+      id: data.user.id,
+      email,
+      fullName,
     })
   }
 
@@ -77,17 +95,10 @@ export async function loginUser(formData: FormData) {
   }
 
   if (data.user) {
-    await prisma.profile.upsert({
-      where: { id: data.user.id },
-      create: {
-        id: data.user.id,
-        email: data.user.email || email,
-        fullName: data.user.user_metadata?.full_name || null,
-      },
-      update: {
-        email: data.user.email || email,
-        fullName: data.user.user_metadata?.full_name || undefined,
-      },
+    await syncProfile({
+      id: data.user.id,
+      email: data.user.email || email,
+      fullName: data.user.user_metadata?.full_name || null,
     })
   }
 
