@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/src/components/ui/avatar";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 import {
   Card,
   CardContent,
@@ -50,10 +51,10 @@ export default function TeamView() {
           <p>Stay ahead of the handoffs, ownership, and team health signals.</p>
         </div>
         <div className="neo-hero-actions">
-          <Button>
+          <Button onClick={showProductionPlaceholder}>
             <NeoIcon name="message" size={20} /> Message team
           </Button>
-          <Button variant="neutral">
+          <Button variant="neutral" onClick={showProductionPlaceholder}>
             <NeoIcon name="add" size={20} /> Invite member
           </Button>
         </div>
@@ -192,7 +193,12 @@ export default function TeamView() {
                   className="flex flex-col items-stretch gap-3 rounded-base border-2 border-border bg-secondary-background p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="text-sm">{message}</span>
-                  <Button size="sm" variant="neutral" className="sm:w-auto">
+                  <Button
+                    size="sm"
+                    variant="neutral"
+                    className="sm:w-auto"
+                    onClick={showProductionPlaceholder}
+                  >
                     <NeoIcon name="message" size={18} /> Reply
                   </Button>
                 </div>

@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-import { toast } from "sonner";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Calendar } from "@/src/components/ui/calendar";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import {
+  ProductionPlaceholder,
+  showProductionPlaceholder,
+} from "@/src/components/production-placeholder";
 import {
   Card,
   CardAction,
@@ -29,14 +32,6 @@ import {
   ChartTooltipContent,
 } from "@/src/components/ui/chart";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/src/components/ui/command";
-import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -46,13 +41,10 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/src/components/ui/dialog";
-import { Input } from "@/src/components/ui/input";
-import { Label } from "@/src/components/ui/label";
 import { Progress } from "@/src/components/ui/progress";
 import {
   ResizableHandle,
@@ -67,7 +59,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/src/components/ui/sheet";
-import { Textarea } from "@/src/components/ui/textarea";
 
 import {
   chartConfig,
@@ -109,20 +100,7 @@ export default function DashboardHome() {
                   Capture a focused work packet for the team.
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4">
-                <Label htmlFor="sprint-name">Sprint name</Label>
-                <Input id="sprint-name" placeholder="May launch board" />
-                <Label htmlFor="sprint-note">Kickoff note</Label>
-                <Textarea
-                  id="sprint-note"
-                  placeholder="What needs attention first?"
-                />
-              </div>
-              <DialogFooter>
-                <Button onClick={() => toast("Sprint draft saved")}>
-                  Save draft
-                </Button>
-              </DialogFooter>
+              <ProductionPlaceholder description="Sprint creation needs project storage and owner assignment before it can save real work." />
             </DialogContent>
           </Dialog>
 
@@ -139,23 +117,9 @@ export default function DashboardHome() {
                   Search actions without leaving the board.
                 </SheetDescription>
               </SheetHeader>
-              <Command className="mt-4">
-                <CommandInput placeholder="Search workspace..." />
-                <CommandList>
-                  <CommandEmpty>No command found.</CommandEmpty>
-                  <CommandGroup heading="Actions">
-                    <CommandItem onSelect={() => toast("Task created")}>
-                      Create task
-                    </CommandItem>
-                    <CommandItem onSelect={() => toast("Team opened")}>
-                      Open team
-                    </CommandItem>
-                    <CommandItem onSelect={() => toast("Settings opened")}>
-                      Open settings
-                    </CommandItem>
-                  </CommandGroup>
-                </CommandList>
-              </Command>
+              <div className="mt-4">
+                <ProductionPlaceholder description="Command search is planned, but workspace actions are not connected to backend workflows yet." />
+              </div>
             </SheetContent>
           </Sheet>
         </div>
@@ -284,10 +248,10 @@ export default function DashboardHome() {
             </Card>
           </ContextMenuTrigger>
           <ContextMenuContent>
-            <ContextMenuItem onClick={() => toast("Owner assigned")}>
+            <ContextMenuItem onClick={showProductionPlaceholder}>
               Assign owner
             </ContextMenuItem>
-            <ContextMenuItem onClick={() => toast("Blocker escalated")}>
+            <ContextMenuItem onClick={showProductionPlaceholder}>
               Escalate blocker
             </ContextMenuItem>
           </ContextMenuContent>

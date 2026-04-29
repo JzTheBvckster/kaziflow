@@ -7,23 +7,23 @@
 }
 
 .neo-sidebar {
-  border-right: 4px solid var(--border);
+  border-right: 3px solid var(--border);
   background: var(--secondary-background);
 }
 
 .neo-brand {
-  min-height: 6rem;
+  min-height: 5rem;
   flex-direction: row;
   align-items: center;
   gap: 0.75rem;
-  background: var(--main);
-  color: var(--main-foreground);
+  background: var(--secondary-background);
+  color: var(--foreground);
 }
 
 .neo-logo {
   display: grid;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 2px solid var(--border);
   background: var(--background);
@@ -31,6 +31,56 @@
   font-family: var(--font-heading);
   font-size: 1.25rem;
   box-shadow: var(--shadow-shadow);
+}
+
+.neo-sidebar-section {
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.neo-sidebar-menu {
+  gap: 0.35rem;
+}
+
+.neo-sidebar-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.neo-sidebar-summary > div {
+  display: grid;
+  gap: 0.15rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.65rem;
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.neo-sidebar-summary span {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.neo-sidebar-summary strong {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.neo-sidebar-feed {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.neo-sidebar-feed li {
+  border-left: 3px solid var(--border);
+  padding-left: 0.65rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .neo-profile {
@@ -280,10 +330,32 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  border-top: 4px solid var(--border);
+  border-top: 3px solid var(--border);
   background: var(--secondary-background);
   padding: 1rem 1.25rem;
   font-family: var(--font-heading);
+}
+
+.neo-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.neo-footer-links button {
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.neo-footer-links button:hover {
+  color: var(--primary);
 }
 
 @media (max-width: 1100px) {

@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
+import {
+  ProductionPlaceholder,
+  showProductionPlaceholder,
+} from "@/src/components/production-placeholder";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -113,10 +116,10 @@ export default function ProjectsView() {
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Button>
+          <Button onClick={showProductionPlaceholder}>
             <NeoIcon name="add" size={20} /> New project
           </Button>
-          <Button variant="neutral">
+          <Button variant="neutral" onClick={showProductionPlaceholder}>
             <NeoIcon name="download" size={20} /> Export status
           </Button>
         </div>
@@ -278,9 +281,7 @@ export default function ProjectsView() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => toast("Release approved")}
-                    >
+                    <AlertDialogAction onClick={showProductionPlaceholder}>
                       Approve
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -301,16 +302,17 @@ export default function ProjectsView() {
                     </DrawerDescription>
                   </DrawerHeader>
                   <div className="mx-auto grid w-full max-w-lg gap-3 p-4">
+                    <ProductionPlaceholder description="Checklist persistence and release approval history are not connected yet." />
                     {["QA passed", "Owner assigned", "Notes published"].map(
                       (item) => (
                         <Label key={item} className="flex items-center gap-3">
-                          <Checkbox /> {item}
+                          <Checkbox disabled /> {item}
                         </Label>
                       ),
                     )}
                   </div>
                   <DrawerFooter>
-                    <Button onClick={() => toast("Checklist updated")}>
+                    <Button onClick={showProductionPlaceholder}>
                       Save checklist
                     </Button>
                   </DrawerFooter>

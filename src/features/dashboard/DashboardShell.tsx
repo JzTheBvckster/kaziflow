@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import {
   Breadcrumb,
@@ -40,9 +39,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -60,11 +57,11 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/src/components/ui/hover-card";
-import Marquee from "@/src/components/ui/marquee";
 
 import { feedItems } from "@/src/features/dashboard/data";
 import { navItems } from "@/src/features/dashboard/navigation";
 import { ThemeProvider } from "@/src/features/dashboard/theme";
+import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 
 export type Profile = {
   name: string;
@@ -119,11 +116,10 @@ export default function DashboardShell({
               </SidebarHeader>
 
               <SidebarContent>
-                <SidebarGroup>
+                <SidebarGroup className="neo-sidebar-section">
                   <SidebarGroupLabel>Navigation</SidebarGroupLabel>
                   <SidebarGroupContent>
-                    <SidebarInput placeholder="Find work..." />
-                    <SidebarMenu className="mt-3">
+                    <SidebarMenu className="neo-sidebar-menu">
                       {navItems.map((item) => {
                         const isActive =
                           item.href === "/"
@@ -140,9 +136,6 @@ export default function DashboardShell({
                               <NeoIcon name={item.icon} size={20} />
                               <span>{item.label}</span>
                             </SidebarMenuButton>
-                            {item.label === "Projects" ? (
-                              <SidebarMenuBadge>5</SidebarMenuBadge>
-                            ) : null}
                           </SidebarMenuItem>
                         );
                       })}
@@ -150,10 +143,24 @@ export default function DashboardShell({
                   </SidebarGroupContent>
                 </SidebarGroup>
 
-                <SidebarGroup>
-                  <SidebarGroupLabel>Live rooms</SidebarGroupLabel>
+                <SidebarGroup className="neo-sidebar-section">
+                  <SidebarGroupLabel>Workspace</SidebarGroupLabel>
                   <SidebarGroupContent>
-                    <Marquee items={feedItems} />
+                    <div className="neo-sidebar-summary">
+                      <div>
+                        <span>Active projects</span>
+                        <strong>12</strong>
+                      </div>
+                      <div>
+                        <span>Open blockers</span>
+                        <strong>6</strong>
+                      </div>
+                    </div>
+                    <ul className="neo-sidebar-feed">
+                      {feedItems.slice(0, 3).map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
                   </SidebarGroupContent>
                 </SidebarGroup>
               </SidebarContent>
@@ -213,7 +220,7 @@ export default function DashboardShell({
                       </MenubarTrigger>
                       <MenubarContent>
                         <MenubarItem
-                          onClick={() => toast("New task draft opened")}
+                          onClick={showProductionPlaceholder}
                         >
                           New task
                         </MenubarItem>
@@ -261,8 +268,18 @@ export default function DashboardShell({
               </ScrollArea>
 
               <footer className="neo-footer">
-                <span>KaziFlow workspace</span>
-                <span>Projects, handoffs, and delivery health in one view</span>
+                <span>Copyright 2026 KaziFlow</span>
+                <nav className="neo-footer-links" aria-label="Footer links">
+                  {["Privacy", "Terms", "Support", "Status"].map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={showProductionPlaceholder}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </nav>
               </footer>
             </section>
           </main>

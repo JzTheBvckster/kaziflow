@@ -572,9 +572,15 @@ a:focus-visible {
   box-shadow: none;
 }
 
-.auth-form-row a {
+.auth-form-row a,
+.auth-inline-action {
+  border: 0;
+  background: transparent;
   color: #000000;
+  cursor: pointer;
+  font: inherit;
   font-weight: 900;
+  padding: 0;
   text-decoration: underline;
   text-decoration-thickness: 3px;
 }
@@ -701,6 +707,30 @@ a:focus-visible {
   background: #ff5757;
   padding: 12px;
   box-shadow: var(--shadow-small);
+}
+
+.production-placeholder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  border: 2px solid var(--border);
+  border-radius: var(--border-radius);
+  background: var(--secondary-background);
+  color: var(--foreground);
+  padding: 1rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.production-placeholder-title {
+  font-family: var(--sans);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.production-placeholder-desc {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 @media (max-width: 840px) {

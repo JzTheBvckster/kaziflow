@@ -27,25 +27,25 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 const paletteOptions: ThemePaletteOption[] = [
   {
     id: "invincible",
-    label: "Classic",
+    label: "Sea Salt!",
     description: "Warm gold with clear blue and red accents.",
     swatches: ["#ffd54b", "#2f55ff", "#ff3b30"],
   },
   {
     id: "omniman",
-    label: "Signal",
+    label: "You dad!",
     description: "High-contrast red for urgent operational boards.",
     swatches: ["#e53935", "#111111", "#f5f5f5"],
   },
   {
     id: "viltrumite",
-    label: "Neutral",
+    label: "Stand Down Worm!!",
     description: "Quiet grayscale for dense daily review.",
     swatches: ["#8f8f8f", "#d4d4d4", "#444444"],
   },
   {
     id: "oliver",
-    label: "Growth",
+    label: "Bruh Bruh!",
     description: "Green and violet accents for planning spaces.",
     swatches: ["#2aa05a", "#124d3a", "#7d47b5"],
   },

@@ -3,7 +3,7 @@ import { AuthShell } from "@/src/features/auth/components/AuthShell";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
-import Image from "next/image";
+import { SocialPlaceholderButton } from "@/src/features/auth/components/SocialPlaceholderButton";
 
 type RegisterPageProps = {
   searchParams?: {
@@ -66,36 +66,8 @@ export default function RegisterPage({ searchParams }: RegisterPageProps) {
         </p>
         <div className="auth-divider">or continue with</div>
         <div className="auth-social-grid">
-          <Button
-            className="auth-social-button"
-            type="button"
-            variant="neutral"
-          >
-            <Image
-              className="auth-social-icon"
-              src="/social/google.svg"
-              alt=""
-              width={48}
-              height={48}
-              aria-hidden="true"
-            />
-            <span>Google</span>
-          </Button>
-          <Button
-            className="auth-social-button"
-            type="button"
-            variant="neutral"
-          >
-            <Image
-              className="auth-social-icon"
-              src="/social/github.svg"
-              alt=""
-              width={48}
-              height={48}
-              aria-hidden="true"
-            />
-            <span>GitHub</span>
-          </Button>
+          <SocialPlaceholderButton provider="Google" icon="/social/google.svg" />
+          <SocialPlaceholderButton provider="GitHub" icon="/social/github.svg" />
         </div>
       </form>
     </AuthShell>

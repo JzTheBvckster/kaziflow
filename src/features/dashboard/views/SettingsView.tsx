@@ -1,11 +1,11 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 import {
   Card,
   CardContent,
@@ -57,10 +57,10 @@ export default function SettingsView() {
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Button variant="neutral">
+          <Button variant="neutral" onClick={showProductionPlaceholder}>
             <NeoIcon name="close" size={20} /> Reset defaults
           </Button>
-          <Button>
+          <Button onClick={showProductionPlaceholder}>
             <NeoIcon name="upload" size={20} /> Share settings
           </Button>
         </div>
@@ -87,7 +87,7 @@ export default function SettingsView() {
               <Form {...form}>
                 <form
                   className="grid gap-5"
-                  onSubmit={form.handleSubmit(() => toast("Settings saved"))}
+                  onSubmit={form.handleSubmit(showProductionPlaceholder)}
                 >
                   <FormField
                     control={form.control}
@@ -169,7 +169,9 @@ export default function SettingsView() {
               <Button onClick={toggleTheme}>
                 {isDark ? "Switch to light" : "Switch to dark"}
               </Button>
-              <Button variant="neutral">View color tokens</Button>
+              <Button variant="neutral" onClick={showProductionPlaceholder}>
+                View color tokens
+              </Button>
             </CardContent>
           </Card>
         </div>
