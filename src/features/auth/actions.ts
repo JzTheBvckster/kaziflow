@@ -70,7 +70,25 @@ export async function registerUser(formData: FormData) {
   }
 
   if (!data.session) {
-    authRedirect('/login', 'Account created. Check your email to confirm your account, then log in.')
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+
+    if (signInError) {
+      authRedirect(
+        '/register',
+        'Account created, but this project requires email confirmation before entering the app.',
+      )
+    }
+
+    if (signInData.user) {
+      await syncProfile({
+        id: signInData.user.id,
+        email: signInData.user.email || email,
+        fullName: signInData.user.user_metadata?.full_name || fullName,
+      })
+    }
   }
 
   redirect('/')

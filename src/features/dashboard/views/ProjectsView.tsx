@@ -226,21 +226,48 @@ export default function ProjectsView() {
             <Pagination>
               <PaginationContent>
                 <PaginationItem>
-                  <PaginationPrevious href="#" />
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      showProductionPlaceholder();
+                    }}
+                  />
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationLink href="#" isActive>
+                  <PaginationLink
+                    href="#"
+                    isActive
+                    onClick={(event) => {
+                      event.preventDefault();
+                      showProductionPlaceholder();
+                    }}
+                  >
                     1
                   </PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationLink href="#">2</PaginationLink>
+                  <PaginationLink
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      showProductionPlaceholder();
+                    }}
+                  >
+                    2
+                  </PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationEllipsis />
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationNext href="#" />
+                  <PaginationNext
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      showProductionPlaceholder();
+                    }}
+                  />
                 </PaginationItem>
               </PaginationContent>
             </Pagination>

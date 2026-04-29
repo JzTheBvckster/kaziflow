@@ -709,6 +709,84 @@ a:focus-visible {
   box-shadow: var(--shadow-small);
 }
 
+:root[data-theme="dark"] .auth-layout {
+  border-color: #000000;
+  background: #161b22;
+  box-shadow: 6px 6px 0 #000000;
+}
+
+:root[data-theme="dark"] .auth-brand-panel {
+  border-color: #000000;
+  background: #0d6f91;
+  color: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-brand-copy h1,
+:root[data-theme="dark"] .auth-brand-copy p {
+  color: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-panel {
+  background: #161b22;
+}
+
+:root[data-theme="dark"] .auth-header h2,
+:root[data-theme="dark"] .auth-header p,
+:root[data-theme="dark"] .auth-field-group label,
+:root[data-theme="dark"] .auth-check,
+:root[data-theme="dark"] .auth-fine-print,
+:root[data-theme="dark"] .auth-divider,
+:root[data-theme="dark"] .auth-inline-action {
+  color: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-tabs {
+  border-color: #000000;
+  background: #101419;
+}
+
+:root[data-theme="dark"] .auth-tab-button {
+  color: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-tab-button[aria-selected="true"] {
+  background: #ffd54b;
+  color: #0b0b0b;
+}
+
+:root[data-theme="dark"] .auth-field-group input {
+  border-color: #000000;
+  background: #0f1720;
+  color: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-field-group input::placeholder {
+  color: rgba(246, 242, 233, 0.62);
+}
+
+:root[data-theme="dark"] .auth-field-group input:focus {
+  background: #101419;
+}
+
+:root[data-theme="dark"] .auth-divider::before,
+:root[data-theme="dark"] .auth-divider::after {
+  background: #f6f2e9;
+}
+
+:root[data-theme="dark"] .auth-submit {
+  background: #06d6a0;
+  color: #000000;
+}
+
+:root[data-theme="dark"] .auth-social-button {
+  background: #ffffff;
+  color: #000000;
+}
+
+:root[data-theme="dark"] .auth-message {
+  color: #000000;
+}
+
 .production-placeholder {
   display: flex;
   align-items: flex-start;

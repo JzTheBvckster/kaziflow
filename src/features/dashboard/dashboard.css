@@ -112,6 +112,15 @@
   font-size: 0.75rem;
 }
 
+.neo-sidebar-logout,
+.neo-topbar-logout {
+  width: 100%;
+}
+
+.neo-topbar-logout {
+  width: auto;
+}
+
 .neo-stage {
   flex: 1 1 auto;
   width: 100%;
@@ -383,6 +392,10 @@
   .neo-actions {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .neo-topbar-logout {
+    display: none;
   }
 
   .neo-actions > * {

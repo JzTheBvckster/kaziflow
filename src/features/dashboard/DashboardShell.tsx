@@ -187,6 +187,11 @@ export default function DashboardShell({
                     <p className="text-sm">Authenticated workspace session.</p>
                   </HoverCardContent>
                 </HoverCard>
+                <Button asChild variant="neutral" className="neo-sidebar-logout">
+                  <Link href="/logout">
+                    <NeoIcon name="exit" size={18} /> Logout
+                  </Link>
+                </Button>
               </SidebarFooter>
             </Sidebar>
 
@@ -260,6 +265,12 @@ export default function DashboardShell({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+
+                  <Button asChild variant="neutral" className="neo-topbar-logout">
+                    <Link href="/logout">
+                      <NeoIcon name="exit" size={18} /> Logout
+                    </Link>
+                  </Button>
                 </div>
               </header>
 
