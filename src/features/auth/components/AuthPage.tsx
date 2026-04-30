@@ -12,7 +12,7 @@ import {
   AuthShell,
   type AuthMode,
 } from "@/src/features/auth/components/AuthShell";
-import { SocialPlaceholderButton } from "@/src/features/auth/components/SocialPlaceholderButton";
+import { SocialAuthButton } from "@/src/features/auth/components/SocialPlaceholderButton";
 
 type AuthPageProps = {
   initialMode: AuthMode;
@@ -160,8 +160,8 @@ function SocialOptions() {
     <>
       <div className="auth-divider">or continue with</div>
       <div className="auth-social-grid">
-        <SocialPlaceholderButton provider="Google" icon="/social/google.svg" />
-        <SocialPlaceholderButton provider="GitHub" icon="/social/github.svg" />
+        <SocialAuthButton provider="Google" icon="/social/google.svg" />
+        <SocialAuthButton provider="GitHub" icon="/social/github.svg" />
       </div>
     </>
   );

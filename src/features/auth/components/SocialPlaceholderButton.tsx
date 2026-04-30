@@ -4,34 +4,31 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
-import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 
-type SocialPlaceholderButtonProps = {
+type SocialAuthButtonProps = {
   provider: "Google" | "GitHub";
   icon: string;
 };
 
-export function SocialPlaceholderButton({
+const providerRoutes: Record<SocialAuthButtonProps["provider"], string> = {
+  Google: "/auth/google",
+  GitHub: "/auth/github",
+};
+
+export function SocialAuthButton({
   provider,
   icon,
-}: SocialPlaceholderButtonProps) {
+}: SocialAuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleClick() {
-    if (provider !== "Google") {
-      showProductionPlaceholder();
-      return;
-    }
-
     setIsLoading(true);
-    window.location.assign("/auth/google");
+    window.location.assign(providerRoutes[provider]);
   }
 
   return (
     <div className="auth-social-button-wrap">
-      {provider === "Google" ? (
-        <span className="auth-social-burst">Now available</span>
-      ) : null}
+      <span className="auth-social-burst">Now available</span>
       <Button
         className="auth-social-button"
         type="button"
