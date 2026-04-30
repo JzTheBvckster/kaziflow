@@ -47,10 +47,20 @@
 }
 
 .neo-sidebar [data-sidebar="menu-button"][data-active="true"] {
-  background: var(--main);
-  color: var(--main-foreground);
+  position: relative;
+  background: var(--primary);
+  color: var(--primary-foreground);
   outline: 2px solid var(--border);
   box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-sidebar [data-sidebar="menu-button"][data-active="true"]::before {
+  content: "";
+  width: 0.45rem;
+  align-self: stretch;
+  border-right: 2px solid var(--border);
+  background: var(--accent);
+  box-shadow: 2px 0 0 var(--border);
 }
 
 .neo-sidebar-workspace {
@@ -210,8 +220,8 @@
   min-height: 2.75rem;
   min-width: 6.25rem;
   border: 3px solid var(--border) !important;
-  background: var(--main) !important;
-  color: var(--main-foreground) !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
   font-family: var(--font-heading);
   font-size: 0.8rem;
   font-weight: 900;
@@ -236,6 +246,11 @@
   padding: 0.5rem 0.75rem;
   font-family: var(--font-heading);
   box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-nav-link[aria-current="page"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .neo-scroll {
@@ -806,6 +821,52 @@
   min-width: 12rem;
   align-items: center;
   gap: 0.75rem;
+}
+
+.neo-user-finder {
+  display: grid;
+  gap: 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.75rem;
+}
+
+.neo-user-results {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 19rem;
+  overflow: auto;
+}
+
+.neo-user-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  color: var(--foreground);
+  padding: 0.65rem;
+  text-align: left;
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.neo-user-result:hover,
+.neo-user-result:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.neo-user-result span {
+  display: grid;
+  min-width: 0;
+}
+
+.neo-user-result strong,
+.neo-user-result small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .neo-member-filters {

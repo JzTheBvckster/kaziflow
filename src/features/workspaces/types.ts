@@ -28,6 +28,13 @@ export type WorkspaceMemberWorkload = {
   totalTasks: number;
 };
 
+export type WorkspaceInviteCandidate = {
+  id: string;
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+};
+
 export type WorkspaceInviteSummary = {
   id: string;
   email: string;

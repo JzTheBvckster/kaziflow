@@ -12,6 +12,7 @@ import type {
   NotificationSummary,
   WorkspaceContext,
   WorkspaceInviteSummary,
+  WorkspaceInviteCandidate,
   WorkspaceMemberSummary,
   WorkspaceMemberWorkload,
   WorkspaceTemplateSummary,
@@ -441,6 +442,46 @@ export async function getActiveWorkspaceMemberWorkloads(): Promise<WorkspaceMemb
   return Array.from(workloads.values())
     .filter((workload) => workload.profileId !== null || workload.totalTasks > 0)
     .sort((a, b) => b.openTasks - a.openTasks || a.name.localeCompare(b.name));
+}
+
+export async function getWorkspaceInviteCandidates(): Promise<WorkspaceInviteCandidate[]> {
+  const user = await requireUser();
+  const context = await getWorkspaceContext();
+
+  if (!context.activeWorkspace) {
+    return [];
+  }
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      profileId_workspaceId: {
+        profileId: user.id,
+        workspaceId: context.activeWorkspace.id,
+      },
+    },
+  });
+
+  if (!membership || membership.role !== WORKSPACE_OWNER_ROLE) {
+    return [];
+  }
+
+  const profiles = await prisma.profile.findMany({
+    where: {
+      workspaces: {
+        none: { workspaceId: context.activeWorkspace.id },
+      },
+    },
+    orderBy: [{ fullName: "asc" }, { email: "asc" }],
+    take: 60,
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      avatarUrl: true,
+    },
+  });
+
+  return profiles;
 }
 
 export async function createWorkspace(formData: FormData) {

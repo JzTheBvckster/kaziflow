@@ -5,6 +5,7 @@ import {
   getActiveWorkspaceMemberWorkloads,
   getActiveWorkspaceNotifications,
   getWorkspaceContext,
+  getWorkspaceInviteCandidates,
 } from "@/src/features/workspaces/actions";
 
 type TeamPageProps = {
@@ -15,13 +16,14 @@ type TeamPageProps = {
 };
 
 export default async function TeamPage({ searchParams }: TeamPageProps) {
-  const [query, workspaceContext, members, invites, notifications, workloads] = await Promise.all([
+  const [query, workspaceContext, members, invites, notifications, workloads, inviteCandidates] = await Promise.all([
     searchParams,
     getWorkspaceContext(),
     getActiveWorkspaceMembers(),
     getActiveWorkspaceInvites(),
     getActiveWorkspaceNotifications(),
     getActiveWorkspaceMemberWorkloads(),
+    getWorkspaceInviteCandidates(),
   ]);
 
   return (
@@ -31,6 +33,7 @@ export default async function TeamPage({ searchParams }: TeamPageProps) {
       invites={invites}
       notifications={notifications}
       workloads={workloads}
+      inviteCandidates={inviteCandidates}
       workspaceSuccess={normalizeFeedback(query?.workspaceSuccess)}
       workspaceError={normalizeFeedback(query?.workspaceError)}
     />
