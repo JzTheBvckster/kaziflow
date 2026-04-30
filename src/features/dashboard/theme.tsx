@@ -1,9 +1,18 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 
-export type ThemeMode = "light" | "dark";
-export type ThemePalette = "invincible" | "omniman" | "viltrumite" | "oliver";
+import { saveThemePreference } from "@/src/features/dashboard/actions";
+import type { ThemeMode, ThemePalette } from "@/src/features/dashboard/types";
+
 
 export type ThemePaletteOption = {
   id: ThemePalette;
@@ -20,6 +29,7 @@ type ThemeContextValue = {
   setTheme: (theme: ThemeMode) => void;
   setPalette: (palette: ThemePalette) => void;
   toggleTheme: () => void;
+  isSaving: boolean;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -51,18 +61,35 @@ const paletteOptions: ThemePaletteOption[] = [
   },
 ];
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>("light");
-  const [palette, setPalette] = useState<ThemePalette>("invincible");
+type ThemeProviderProps = {
+  children: React.ReactNode;
+  initialTheme?: ThemeMode;
+  initialPalette?: ThemePalette;
+  persistToDatabase?: boolean;
+};
+
+export function ThemeProvider({
+  children,
+  initialTheme = "light",
+  initialPalette = "invincible",
+  persistToDatabase = false,
+}: ThemeProviderProps) {
+  const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
+  const [palette, setPaletteState] = useState<ThemePalette>(initialPalette);
+  const [isSaving, startSaving] = useTransition();
 
   useEffect(() => {
+    if (persistToDatabase) {
+      return;
+    }
+
     const savedTheme = localStorage.getItem("kaziflow-theme");
     const savedPalette = localStorage.getItem("kaziflow-palette");
 
     if (savedTheme === "dark" || savedTheme === "light") {
-      setTheme(savedTheme);
+      setThemeState(savedTheme);
     } else {
-      setTheme(
+      setThemeState(
         window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light",
@@ -75,9 +102,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       savedPalette === "viltrumite" ||
       savedPalette === "oliver"
     ) {
-      setPalette(savedPalette);
+      setPaletteState(savedPalette);
     }
-  }, []);
+  }, [persistToDatabase]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -86,6 +113,29 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("kaziflow-theme", theme);
     localStorage.setItem("kaziflow-palette", palette);
   }, [palette, theme]);
+
+  const persistPreference = useCallback((nextTheme: ThemeMode, nextPalette: ThemePalette) => {
+    if (!persistToDatabase) {
+      return;
+    }
+
+    startSaving(async () => {
+      await saveThemePreference({
+        theme: nextTheme,
+        palette: nextPalette,
+      });
+    });
+  }, [persistToDatabase]);
+
+  const setTheme = useCallback((themeMode: ThemeMode) => {
+    setThemeState(themeMode);
+    persistPreference(themeMode, palette);
+  }, [palette, persistPreference]);
+
+  const setPalette = useCallback((themePalette: ThemePalette) => {
+    setPaletteState(themePalette);
+    persistPreference(theme, themePalette);
+  }, [persistPreference, theme]);
 
   const value = useMemo(
     () => ({
@@ -96,9 +146,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setTheme,
       setPalette,
       toggleTheme: () =>
-        setTheme((current) => (current === "dark" ? "light" : "dark")),
+        setTheme(theme === "dark" ? "light" : "dark"),
+      isSaving,
     }),
-    [palette, theme],
+    [isSaving, palette, setPalette, setTheme, theme],
   );
 
   return (

@@ -1,152 +1,116 @@
 "use client";
 
-import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import Link from "next/link";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
-import { Calendar } from "@/src/components/ui/calendar";
-import { NeoIcon } from "@/src/components/ui/neo-icon";
-import {
-  ProductionPlaceholder,
-  showProductionPlaceholder,
-} from "@/src/components/production-placeholder";
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
 import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/src/components/ui/carousel";
-import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/src/components/ui/chart";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/src/components/ui/context-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/src/components/ui/dialog";
-import { Progress } from "@/src/components/ui/progress";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/src/components/ui/resizable";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/src/components/ui/sheet";
+import { NeoIcon, type NeoIconName } from "@/src/components/ui/neo-icon";
+import type { DashboardOverview } from "@/src/features/dashboard/types";
 
-import {
-  chartConfig,
-  chartData,
-  projectOptions,
-  stats,
-} from "@/src/features/dashboard/data";
-import { useIsMobile } from "@/src/hooks/use-mobile";
+type DashboardHomeProps = {
+  overview: DashboardOverview;
+};
 
-export default function DashboardHome() {
-  const isMobile = useIsMobile();
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
-    new Date(),
-  );
+const metricIcons: Record<string, NeoIconName> = {
+  totalProjects: "folder",
+  openTasks: "attention",
+  completedTasks: "check",
+  overdueTasks: "time",
+};
+
+const statusChartConfig = {
+  value: { label: "Tasks", color: "var(--main)" },
+};
+
+const priorityChartConfig = {
+  value: { label: "Tasks", color: "var(--danger)" },
+};
+
+export default function DashboardHome({ overview }: DashboardHomeProps) {
+  const hasTaskData =
+    overview.tasksByStatus.some((item) => item.value > 0) ||
+    overview.tasksByPriority.some((item) => item.value > 0);
 
   return (
     <>
       <section className="neo-hero">
         <div>
-          <Badge className="mb-4">Operations overview</Badge>
-          <h1>Today&apos;s work, owners, and blockers.</h1>
+          <Badge className="mb-4">
+            {overview.workspaceName || "Operations overview"}
+          </Badge>
+          <h1>Workspace performance at a glance.</h1>
           <p>
-            A focused cockpit for planning, shipping, and unblocking. The
-            dashboard highlights delivery pressure, upcoming work, and lanes
-            that need attention.
+            Track project volume, open work, completion, overdue pressure, and
+            team ownership from the active workspace.
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button>
-                <NeoIcon name="add" size={20} /> New sprint
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create sprint</DialogTitle>
-                <DialogDescription>
-                  Capture a focused work packet for the team.
-                </DialogDescription>
-              </DialogHeader>
-              <ProductionPlaceholder description="Sprint creation needs project storage and owner assignment before it can save real work." />
-            </DialogContent>
-          </Dialog>
-
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="neutral">
-                <NeoIcon name="menu" size={20} /> Quick scan
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>Quick scan</SheetTitle>
-                <SheetDescription>
-                  Search actions without leaving the board.
-                </SheetDescription>
-              </SheetHeader>
-              <div className="mt-4">
-                <ProductionPlaceholder description="Command search is planned, but workspace actions are not connected to backend workflows yet." />
-              </div>
-            </SheetContent>
-          </Sheet>
+          <Button asChild>
+            <Link href="/projects">
+              <NeoIcon name="folder" size={20} /> Projects
+            </Link>
+          </Button>
+          <Button asChild variant="neutral">
+            <Link href="/team">
+              <NeoIcon name="apps" size={20} /> Team
+            </Link>
+          </Button>
         </div>
       </section>
+
+      {!overview.hasActiveWorkspace ? (
+        <section className="neo-section">
+          <Card>
+            <CardHeader>
+              <CardTitle>No active workspace</CardTitle>
+              <CardDescription>
+                Create a workspace before dashboard metrics can be calculated.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild>
+                <Link href="/settings">
+                  <NeoIcon name="add" size={20} /> Create workspace
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
 
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
-            <h2 className="neo-section-title">Today at a glance</h2>
+            <h2 className="neo-section-title">Task Summary</h2>
             <p className="neo-section-subtitle">
-              Skim the most important numbers before you dive deeper.
+              Live totals from active projects in the selected workspace.
             </p>
           </div>
-          <Badge>Live now</Badge>
+          <Badge>{overview.workspaceName || "No workspace"}</Badge>
         </div>
         <div className="neo-stats">
-          {stats.map(({ label, value, detail, icon }) => (
-            <Card key={label}>
+          {overview.metrics.map((metric) => (
+            <Card key={metric.key}>
               <CardHeader>
-                <CardTitle>{label}</CardTitle>
-                <CardAction>
-                  <NeoIcon name={icon} size={28} />
-                </CardAction>
+                <CardTitle>{metric.label}</CardTitle>
+                <NeoIcon name={metricIcons[metric.key]} size={28} />
               </CardHeader>
               <CardContent>
-                <p className="neo-stat-value">{value}</p>
-                <p className="text-sm">{detail}</p>
+                <p className="neo-stat-value">{metric.value}</p>
+                <p className="text-sm">{metric.detail}</p>
               </CardContent>
             </Card>
           ))}
@@ -156,32 +120,29 @@ export default function DashboardHome() {
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
-            <h2 className="neo-section-title">Delivery pulse</h2>
+            <h2 className="neo-section-title">Task Distribution</h2>
             <p className="neo-section-subtitle">
-              Completed work against blocked items across the week.
+              Breakdown by status and priority.
             </p>
           </div>
+          <Badge>{hasTaskData ? "Live data" : "No tasks yet"}</Badge>
         </div>
         <div className="neo-grid">
-          <Card className="neo-panel-large">
+          <Card>
             <CardHeader>
-              <CardTitle>Weekly output</CardTitle>
+              <CardTitle>Tasks by status</CardTitle>
               <CardDescription>
-                Track output and blockers day by day.
+                Current state across all active workspace tasks.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={chartConfig} className="h-[280px] w-full">
-                <BarChart data={chartData}>
+              <ChartContainer config={statusChartConfig} className="h-[280px] w-full">
+                <BarChart data={overview.tasksByStatus}>
                   <CartesianGrid vertical={false} />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} width={28} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="done" fill="var(--color-done)" radius={6} />
-                  <Bar
-                    dataKey="blocked"
-                    fill="var(--color-blocked)"
-                    radius={6}
-                  />
+                  <Bar dataKey="value" fill="var(--color-value)" radius={6} />
                 </BarChart>
               </ChartContainer>
             </CardContent>
@@ -189,18 +150,21 @@ export default function DashboardHome() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Focus date</CardTitle>
+              <CardTitle>Tasks by priority</CardTitle>
               <CardDescription>
-                Pick the day for the next standup.
+                Urgency mix for the current workload.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Calendar
-                mode="single"
-                selected={selectedDate}
-                onSelect={setSelectedDate}
-                className="mx-auto w-full max-w-[20rem] rounded-base border-2 border-border"
-              />
+              <ChartContainer config={priorityChartConfig} className="h-[280px] w-full">
+                <BarChart data={overview.tasksByPriority}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} width={28} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="value" fill="var(--color-value)" radius={6} />
+                </BarChart>
+              </ChartContainer>
             </CardContent>
           </Card>
         </div>
@@ -209,91 +173,50 @@ export default function DashboardHome() {
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
-            <h2 className="neo-section-title">Work lanes</h2>
+            <h2 className="neo-section-title">Tasks Per Member</h2>
             <p className="neo-section-subtitle">
-              Quickly scan the day plan and what is next in line.
+              Assignment load by workspace member, including completed work.
             </p>
           </div>
+          <Badge>{overview.tasksPerMember.length} members</Badge>
         </div>
-        <ContextMenu>
-          <ContextMenuTrigger asChild>
-            <Card>
-              <CardHeader>
-                <CardTitle>Today and next</CardTitle>
-                <CardDescription>Right click for work actions.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResizablePanelGroup
-                  orientation={isMobile ? "vertical" : "horizontal"}
-                  className="min-h-[220px] rounded-base border-2 border-border"
-                >
-                  <ResizablePanel defaultSize={55} className="p-4">
-                    <p className="font-heading">Today</p>
-                    <Progress value={68} className="mt-4" />
-                    <p className="mt-4 text-sm">
-                      3 priority tasks are ready for owner review.
-                    </p>
-                  </ResizablePanel>
-                  <ResizableHandle withHandle />
-                  <ResizablePanel defaultSize={45} className="p-4">
-                    <p className="font-heading">Next</p>
-                    <ul className="mt-4 grid gap-2 text-sm">
-                      <li>QA mobile invites</li>
-                      <li>Approve vendor changes</li>
-                      <li>Publish support macros</li>
-                    </ul>
-                  </ResizablePanel>
-                </ResizablePanelGroup>
-              </CardContent>
-            </Card>
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <ContextMenuItem onClick={showProductionPlaceholder}>
-              Assign owner
-            </ContextMenuItem>
-            <ContextMenuItem onClick={showProductionPlaceholder}>
-              Escalate blocker
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
-      </section>
-
-      <section className="neo-section">
-        <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Project lanes</h2>
-            <p className="neo-section-subtitle">
-              The most active launch cards for the week.
-            </p>
+        {overview.tasksPerMember.length > 0 ? (
+          <div className="neo-member-load-grid">
+            {overview.tasksPerMember.map((member) => (
+              <article className="neo-member-load-card" key={member.memberId || "unassigned"}>
+                <div className="neo-member-load-header">
+                  <div>
+                    <h3>{member.name}</h3>
+                    {member.email ? <p>{member.email}</p> : null}
+                  </div>
+                  <Badge>{member.totalTasks} total</Badge>
+                </div>
+                <div className="neo-member-load-metrics">
+                  <div>
+                    <span>Open</span>
+                    <strong>{member.openTasks}</strong>
+                  </div>
+                  <div>
+                    <span>Done</span>
+                    <strong>{member.completedTasks}</strong>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Launch cards</CardTitle>
-            <CardDescription>
-              Carousel for the nearest project lanes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-4 sm:px-12">
-            <Carousel>
-              <CarouselContent>
-                {projectOptions.map((project) => (
-                  <CarouselItem key={project.value}>
-                    <div className="neo-slide">
-                      <Badge>{project.label}</Badge>
-                      <p>
-                        Owner review, QA gate, and release notes are grouped
-                        here.
-                      </p>
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious />
-              <CarouselNext />
-            </Carousel>
-          </CardContent>
-        </Card>
+        ) : (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="neo-empty-state">
+                <NeoIcon name="folder" size={32} />
+                <div>
+                  <h3>No assignments yet</h3>
+                  <p>Create and assign tasks to see member workload here.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </section>
     </>
   );

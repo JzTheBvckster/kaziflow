@@ -520,6 +520,62 @@
   gap: 1rem;
 }
 
+.neo-member-load-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.neo-member-load-card {
+  display: grid;
+  gap: 1rem;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 1rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-member-load-header,
+.neo-member-load-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.neo-member-load-header h3 {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.neo-member-load-header p {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  opacity: 0.78;
+}
+
+.neo-member-load-metrics div {
+  min-width: 7rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.75rem;
+}
+
+.neo-member-load-metrics span {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.neo-member-load-metrics strong {
+  font-family: var(--font-heading);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
 .neo-task-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

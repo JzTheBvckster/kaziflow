@@ -27,11 +27,25 @@ enum TaskActivityAction {
   COMMENT_ADDED
 }
 
+enum ThemeMode {
+  light
+  dark
+}
+
+enum ThemePalette {
+  invincible
+  omniman
+  viltrumite
+  oliver
+}
+
 model Profile {
   id          String      @id @db.Uuid
   email       String      @unique
   fullName    String?
   avatarUrl   String?
+  themeMode   ThemeMode    @default(light)
+  themePalette ThemePalette @default(invincible)
   workspaces  WorkspaceMember[]
   tasks       Task[]      @relation("TaskAssignee")
   taskComments TaskComment[] @relation("TaskCommentAuthor")

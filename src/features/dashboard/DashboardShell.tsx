@@ -73,6 +73,7 @@ import { navItems } from "@/src/features/dashboard/navigation";
 import { ThemeProvider } from "@/src/features/dashboard/theme";
 import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 import { switchActiveWorkspace } from "@/src/features/workspaces/actions";
+import type { UserThemePreference } from "@/src/features/dashboard/types";
 import type { WorkspaceContext } from "@/src/features/workspaces/types";
 
 export type Profile = {
@@ -84,6 +85,7 @@ export type Profile = {
 
 type DashboardShellProps = {
   initialProfile?: Profile;
+  themePreference: UserThemePreference;
   workspaceContext: WorkspaceContext;
   children: React.ReactNode;
 };
@@ -97,11 +99,16 @@ const defaultProfile = {
 
 export default function DashboardShell({
   initialProfile = defaultProfile,
+  themePreference,
   workspaceContext,
   children,
 }: DashboardShellProps) {
   return (
-    <ThemeProvider>
+    <ThemeProvider
+      initialTheme={themePreference.theme}
+      initialPalette={themePreference.palette}
+      persistToDatabase
+    >
       <TooltipProvider>
         <SidebarProvider defaultOpen>
           <DashboardShellContent
@@ -117,11 +124,17 @@ export default function DashboardShell({
   );
 }
 
+type DashboardShellContentProps = {
+  initialProfile: Profile;
+  workspaceContext: WorkspaceContext;
+  children: React.ReactNode;
+};
+
 function DashboardShellContent({
   initialProfile,
   workspaceContext,
   children,
-}: Required<DashboardShellProps>) {
+}: DashboardShellContentProps) {
   const pathname = usePathname() || "/";
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();

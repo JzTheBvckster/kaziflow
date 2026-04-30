@@ -39,7 +39,7 @@ export default function SettingsView({
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
-  const { isDark, setTheme, toggleTheme, palette, palettes, setPalette } = useTheme();
+  const { isDark, setTheme, toggleTheme, palette, palettes, setPalette, isSaving } = useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
   const ownedWorkspaceCount = workspaceContext.workspaces.filter(
     (workspace) => workspace.role === "owner",
@@ -157,7 +157,7 @@ export default function SettingsView({
               <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-heading">Dark mode</p>
-                  <p className="text-sm">Toggle the whole app theme.</p>
+                  <p className="text-sm">Saved to your profile for every device.</p>
                 </div>
                 <Switch
                   checked={isDark}
@@ -169,6 +169,9 @@ export default function SettingsView({
               <Button onClick={toggleTheme}>
                 {isDark ? "Switch to light" : "Switch to dark"}
               </Button>
+              <p className="neo-section-subtitle">
+                {isSaving ? "Saving theme preference..." : "Theme preference syncs from the database when you sign in."}
+              </p>
             </CardContent>
           </Card>
         </div>
