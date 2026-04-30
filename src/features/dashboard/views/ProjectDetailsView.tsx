@@ -45,7 +45,7 @@ import {
   summarizeTaskWithAi,
   updateTask,
 } from "@/src/features/projects/actions";
-import { createClient } from "@/src/lib/supabase/client";
+import { createOptionalClient } from "@/src/lib/supabase/client";
 import type {
   ProjectDetails,
   ProjectTaskActivity,
@@ -78,7 +78,12 @@ export default function ProjectDetailsView({
     (project.taskFilters.assigneeId ? 1 : 0);
 
   useEffect(() => {
-    const supabase = createClient();
+    const supabase = createOptionalClient();
+
+    if (!supabase) {
+      return;
+    }
+
     const channel = supabase
       .channel(`project-${project.id}`)
       .on(
