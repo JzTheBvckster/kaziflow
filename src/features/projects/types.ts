@@ -51,12 +51,49 @@ export type ProjectTaskSummary = {
   priority: TaskPriorityValue;
   dueDate: string | null;
   updatedAt: string;
+  commentCount: number;
   assignee: {
     id: string;
     email: string;
     fullName: string | null;
     avatarUrl: string | null;
   } | null;
+  comments: ProjectTaskComment[];
+  activities: ProjectTaskActivity[];
+};
+
+export type ProjectTaskComment = {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: {
+    id: string;
+    email: string;
+    fullName: string | null;
+    avatarUrl: string | null;
+  };
+};
+
+export type ProjectTaskActivityAction =
+  | "TASK_CREATED"
+  | "TASK_UPDATED"
+  | "COMMENT_ADDED";
+
+export type ProjectTaskActivity = {
+  id: string;
+  action: ProjectTaskActivityAction;
+  summary: string;
+  createdAt: string;
+  task: {
+    id: string;
+    title: string;
+  };
+  actor: {
+    id: string;
+    email: string;
+    fullName: string | null;
+    avatarUrl: string | null;
+  };
 };
 
 export type ProjectMemberOption = {
@@ -82,4 +119,5 @@ export type ProjectDetails = ProjectSummary & {
   };
   members: ProjectMemberOption[];
   tasks: ProjectTaskSummary[];
+  recentActivity: ProjectTaskActivity[];
 };

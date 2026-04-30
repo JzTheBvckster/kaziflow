@@ -20,6 +20,9 @@ import type {
 const PROJECT_MANAGER_ROLE = "owner";
 const PROJECT_LIST_LIMIT = 100;
 const PROJECT_TASK_DETAILS_LIMIT = 50;
+const PROJECT_TASK_COMMENT_LIMIT = 3;
+const PROJECT_TASK_ACTIVITY_LIMIT = 4;
+const PROJECT_RECENT_ACTIVITY_LIMIT = 8;
 const ALL_ASSIGNEES_FILTER = "all";
 const UNASSIGNED_FILTER = "unassigned";
 const NO_ASSIGNEE_VALUE = "none";
@@ -64,6 +67,11 @@ const dueDateSchema = z
   .trim()
   .transform((value) => (value === "" ? null : value))
   .pipe(z.string().date().nullable());
+const taskCommentSchema = z
+  .string()
+  .trim()
+  .min(1, "Comment cannot be empty.")
+  .max(1200, "Comment must be 1,200 characters or fewer.");
 const assigneeFilterSchema = z
   .string()
   .trim()
@@ -287,6 +295,77 @@ async function validateWorkspaceAssignee(
   return membership?.profileId ?? null;
 }
 
+function formatTaskDate(value: Date | null) {
+  if (!value) {
+    return "no due date";
+  }
+
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(value);
+}
+
+function formatTaskEnum(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatAssigneeName(
+  assignee: { fullName: string | null; email: string } | null,
+) {
+  return assignee?.fullName || assignee?.email || "Unassigned";
+}
+
+function buildTaskUpdateSummary(input: {
+  previous: {
+    status: string;
+    priority: string;
+    dueDate: Date | null;
+    assignee: { fullName: string | null; email: string } | null;
+  };
+  next: {
+    status: string;
+    priority: string;
+    dueDate: Date | null;
+    assignee: { fullName: string | null; email: string } | null;
+  };
+}) {
+  const changes: string[] = [];
+
+  if (input.previous.status !== input.next.status) {
+    changes.push(
+      `status from ${formatTaskEnum(input.previous.status)} to ${formatTaskEnum(input.next.status)}`,
+    );
+  }
+
+  if (input.previous.priority !== input.next.priority) {
+    changes.push(
+      `priority from ${formatTaskEnum(input.previous.priority)} to ${formatTaskEnum(input.next.priority)}`,
+    );
+  }
+
+  if (input.previous.dueDate?.toISOString() !== input.next.dueDate?.toISOString()) {
+    changes.push(
+      `due date from ${formatTaskDate(input.previous.dueDate)} to ${formatTaskDate(input.next.dueDate)}`,
+    );
+  }
+
+  if (formatAssigneeName(input.previous.assignee) !== formatAssigneeName(input.next.assignee)) {
+    changes.push(
+      `assignee from ${formatAssigneeName(input.previous.assignee)} to ${formatAssigneeName(input.next.assignee)}`,
+    );
+  }
+
+  return changes.length > 0
+    ? `Updated ${changes.join(", ")}.`
+    : "Reviewed task details.";
+}
+
 function summarizeProject(project: {
   id: string;
   title: string;
@@ -381,7 +460,30 @@ export async function getProjectDetails(
         },
       },
       tasks: {
-        include: { assignee: true },
+        include: {
+          assignee: true,
+          comments: {
+            include: { author: true },
+            orderBy: { createdAt: "desc" },
+            take: PROJECT_TASK_COMMENT_LIMIT,
+          },
+          activities: {
+            include: {
+              actor: true,
+              task: {
+                select: {
+                  id: true,
+                  title: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+            take: PROJECT_TASK_ACTIVITY_LIMIT,
+          },
+          _count: {
+            select: { comments: true },
+          },
+        },
         where: {
           ...(taskFilters.status ? { status: taskFilters.status } : {}),
           ...(taskFilters.assigneeId === UNASSIGNED_FILTER
@@ -435,7 +537,70 @@ export async function getProjectDetails(
             avatarUrl: task.assignee.avatarUrl,
           }
         : null,
+      commentCount: task._count.comments,
+      comments: task.comments.map((comment) => ({
+        id: comment.id,
+        content: comment.content,
+        createdAt: comment.createdAt.toISOString(),
+        author: {
+          id: comment.author.id,
+          email: comment.author.email,
+          fullName: comment.author.fullName,
+          avatarUrl: comment.author.avatarUrl,
+        },
+      })),
+      activities: task.activities.map((activity) => ({
+        id: activity.id,
+        action: activity.action,
+        summary: activity.summary,
+        createdAt: activity.createdAt.toISOString(),
+        task: {
+          id: activity.task.id,
+          title: activity.task.title,
+        },
+        actor: {
+          id: activity.actor.id,
+          email: activity.actor.email,
+          fullName: activity.actor.fullName,
+          avatarUrl: activity.actor.avatarUrl,
+        },
+      })),
     })),
+    recentActivity: await prisma.taskActivity.findMany({
+      where: {
+        task: {
+          projectId: project.id,
+        },
+      },
+      include: {
+        actor: true,
+        task: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: PROJECT_RECENT_ACTIVITY_LIMIT,
+    }).then((activities) =>
+      activities.map((activity) => ({
+        id: activity.id,
+        action: activity.action,
+        summary: activity.summary,
+        createdAt: activity.createdAt.toISOString(),
+        task: {
+          id: activity.task.id,
+          title: activity.task.title,
+        },
+        actor: {
+          id: activity.actor.id,
+          email: activity.actor.email,
+          fullName: activity.actor.fullName,
+          avatarUrl: activity.actor.avatarUrl,
+        },
+      })),
+    ),
   };
 }
 
@@ -606,16 +771,27 @@ export async function createTask(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "Assignee must be a member of this workspace.", filters);
   }
 
-  await prisma.task.create({
-    data: {
-      title: title.data,
-      description: description.data || null,
-      status: status.data,
-      priority: priority.data,
-      dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
-      projectId: projectMembership.project.id,
-      assigneeId: validAssigneeId,
-    },
+  await prisma.$transaction(async (tx) => {
+    const task = await tx.task.create({
+      data: {
+        title: title.data,
+        description: description.data || null,
+        status: status.data,
+        priority: priority.data,
+        dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
+        projectId: projectMembership.project.id,
+        assigneeId: validAssigneeId,
+      },
+    });
+
+    await tx.taskActivity.create({
+      data: {
+        action: "TASK_CREATED",
+        summary: `Created task "${task.title}".`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    });
   });
 
   revalidatePath("/", "layout");
@@ -660,7 +836,105 @@ export async function updateTask(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "Assignee must be a member of this workspace.", filters);
   }
 
-  const updated = await prisma.task.updateMany({
+  const nextDueDate = dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null;
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const existingTask = await tx.task.findFirst({
+      where: {
+        id: taskId.data,
+        projectId: projectMembership.project.id,
+        project: {
+          archivedAt: null,
+          workspace: {
+            members: {
+              some: { profileId: projectMembership.user.id },
+            },
+          },
+        },
+      },
+      include: { assignee: true },
+    });
+
+    if (!existingTask) {
+      return null;
+    }
+
+    const updatedTask = await tx.task.update({
+      where: { id: existingTask.id },
+      data: {
+        status: status.data,
+        priority: priority.data,
+        dueDate: nextDueDate,
+        assigneeId: validAssigneeId,
+      },
+      include: { assignee: true },
+    });
+
+    await tx.taskActivity.create({
+      data: {
+        action: "TASK_UPDATED",
+        summary: buildTaskUpdateSummary({
+          previous: {
+            status: existingTask.status,
+            priority: existingTask.priority,
+            dueDate: existingTask.dueDate,
+            assignee: existingTask.assignee,
+          },
+          next: {
+            status: updatedTask.status,
+            priority: updatedTask.priority,
+            dueDate: updatedTask.dueDate,
+            assignee: updatedTask.assignee,
+          },
+        }),
+        taskId: updatedTask.id,
+        actorId: projectMembership.user.id,
+      },
+    });
+
+    return updatedTask;
+  });
+
+  if (!updated) {
+    projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Task updated.", filters);
+}
+
+export async function addTaskComment(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before commenting.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+
+  if (!taskId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose a valid task.", filters);
+  }
+
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership) {
+    projectRedirect("error", "Project not found in your workspace access.");
+  }
+
+  const content = taskCommentSchema.safeParse(getField(formData, "content"));
+
+  if (!content.success) {
+    projectTaskRedirect(
+      projectId.data,
+      "error",
+      content.error.issues[0]?.message || "Enter a valid comment.",
+      filters,
+    );
+  }
+
+  const task = await prisma.task.findFirst({
     where: {
       id: taskId.data,
       projectId: projectMembership.project.id,
@@ -673,18 +947,31 @@ export async function updateTask(formData: FormData) {
         },
       },
     },
-    data: {
-      status: status.data,
-      priority: priority.data,
-      dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
-      assigneeId: validAssigneeId,
-    },
+    select: { id: true, title: true },
   });
 
-  if (updated.count === 0) {
+  if (!task) {
     projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
   }
 
+  await prisma.$transaction([
+    prisma.taskComment.create({
+      data: {
+        content: content.data,
+        taskId: task.id,
+        authorId: projectMembership.user.id,
+      },
+    }),
+    prisma.taskActivity.create({
+      data: {
+        action: "COMMENT_ADDED",
+        summary: `Commented on "${task.title}".`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    }),
+  ]);
+
   revalidatePath("/", "layout");
-  projectTaskRedirect(projectId.data, "success", "Task updated.", filters);
+  projectTaskRedirect(projectId.data, "success", "Comment added.", filters);
 }

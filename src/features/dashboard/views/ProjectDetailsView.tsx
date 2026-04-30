@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useId, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { Calendar } from "@/src/components/ui/calendar";
 import {
   Card,
   CardContent,
@@ -24,13 +26,20 @@ import {
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/src/components/ui/popover";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
+  addTaskComment,
   createTask,
   updateTask,
 } from "@/src/features/projects/actions";
 import type {
   ProjectDetails,
+  ProjectTaskActivity,
   ProjectTaskFilters,
   ProjectTaskSummary,
 } from "@/src/features/projects/types";
@@ -199,6 +208,18 @@ export default function ProjectDetailsView({
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
+            <h2 className="neo-section-title">Recent Updates</h2>
+            <p className="neo-section-subtitle">
+              Important task actions recorded for this project.
+            </p>
+          </div>
+        </div>
+        <ActivityLog activities={project.recentActivity} emptyLabel="No project activity yet." />
+      </section>
+
+      <section className="neo-section">
+        <div className="neo-section-header">
+          <div>
             <h2 className="neo-section-title">Project Tasks</h2>
             <p className="neo-section-subtitle">
               Create, assign, prioritize, schedule, and move tasks through the
@@ -329,6 +350,18 @@ function TaskCard({
         </div>
       </dl>
 
+      <div className="neo-task-support-grid">
+        <TaskComments project={project} task={task} />
+        <div className="neo-task-activity-panel">
+          <h4>Activity log</h4>
+          <ActivityLog
+            activities={task.activities}
+            emptyLabel="No task activity yet."
+            compact
+          />
+        </div>
+      </div>
+
       {project.canManageTasks ? (
         <form action={updateTask} className="neo-task-controls">
           <input type="hidden" name="projectId" value={project.id} />
@@ -379,11 +412,7 @@ function TaskCard({
           </label>
           <label className="neo-field-label">
             <span>Due date</span>
-            <Input
-              type="date"
-              name="dueDate"
-              defaultValue={toDateInputValue(task.dueDate)}
-            />
+            <DatePickerField name="dueDate" defaultValue={toDateInputValue(task.dueDate)} />
           </label>
           <Button type="submit">
             <NeoIcon name="check" size={18} /> Save
@@ -451,10 +480,145 @@ function TaskFields({ project }: { project: ProjectDetails }) {
         </label>
         <label className="neo-field-label">
           <span>Due date</span>
-          <Input type="date" name="dueDate" />
+          <DatePickerField name="dueDate" />
         </label>
       </div>
     </div>
+  );
+}
+
+function TaskComments({
+  project,
+  task,
+}: {
+  project: ProjectDetails;
+  task: ProjectTaskSummary;
+}) {
+  return (
+    <div className="neo-task-comments">
+      <div className="neo-task-panel-header">
+        <h4>Comments</h4>
+        <Badge>{task.commentCount}</Badge>
+      </div>
+      {task.comments.length > 0 ? (
+        <div className="neo-comment-list">
+          {task.comments.map((comment) => (
+            <article className="neo-comment" key={comment.id}>
+              <div>
+                <strong>{comment.author.fullName || comment.author.email}</strong>
+                <span>{formatShortDate(comment.createdAt)}</span>
+              </div>
+              <p>{comment.content}</p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="neo-muted-copy">No comments yet.</p>
+      )}
+      {project.canManageTasks ? (
+        <form action={addTaskComment} className="neo-comment-form">
+          <input type="hidden" name="projectId" value={project.id} />
+          <input type="hidden" name="taskId" value={task.id} />
+          <TaskFilterHiddenInputs filters={project.taskFilters} />
+          <Textarea
+            name="content"
+            maxLength={1200}
+            placeholder="Add an update, blocker, or decision..."
+            required
+          />
+          <Button type="submit" variant="neutral">
+            <NeoIcon name="message" size={18} /> Comment
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function ActivityLog({
+  activities,
+  emptyLabel,
+  compact = false,
+}: {
+  activities: ProjectTaskActivity[];
+  emptyLabel: string;
+  compact?: boolean;
+}) {
+  if (activities.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="neo-muted-copy">{emptyLabel}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className={compact ? "neo-activity-list is-compact" : "neo-activity-list"}>
+      {activities.map((activity) => (
+        <article className="neo-activity-item" key={activity.id}>
+          <NeoIcon name={activity.action === "COMMENT_ADDED" ? "message" : "time"} size={22} />
+          <div>
+            <div className="neo-activity-heading">
+              <strong>{activity.summary}</strong>
+              <span>{formatShortDate(activity.createdAt)}</span>
+            </div>
+            <p>
+              {activity.actor.fullName || activity.actor.email}
+              {compact ? null : ` on ${activity.task.title}`}
+            </p>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function DatePickerField({
+  name,
+  defaultValue = "",
+}: {
+  name: string;
+  defaultValue?: string;
+}) {
+  const pickerId = useId();
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    defaultValue ? new Date(`${defaultValue}T12:00:00`) : undefined,
+  );
+  const dateValue = selectedDate ? toDateInputValue(selectedDate.toISOString()) : "";
+
+  return (
+    <Popover>
+      <input type="hidden" name={name} value={dateValue} />
+      <PopoverTrigger asChild>
+        <Button
+          id={pickerId}
+          type="button"
+          variant="neutral"
+          className="neo-date-trigger"
+        >
+          <NeoIcon name="time" size={18} />
+          {selectedDate ? formatDate(selectedDate.toISOString()) : "No due date"}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="neo-date-popover">
+        <Calendar
+          mode="single"
+          selected={selectedDate}
+          onSelect={setSelectedDate}
+          initialFocus
+        />
+        <Button
+          type="button"
+          variant="neutral"
+          className="neo-date-clear"
+          onClick={() => setSelectedDate(undefined)}
+        >
+          Clear date
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 

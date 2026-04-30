@@ -470,7 +470,9 @@
 .neo-detail-grid,
 .neo-filter-form,
 .neo-task-form-grid,
-.neo-task-controls {
+.neo-task-controls,
+.neo-task-support-grid,
+.neo-comment-form {
   display: grid;
   gap: 1rem;
 }
@@ -525,6 +527,113 @@
 .neo-task-controls {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: end;
+}
+
+.neo-task-support-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 0.9fr);
+  align-items: start;
+}
+
+.neo-task-comments,
+.neo-task-activity-panel {
+  display: grid;
+  gap: 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.85rem;
+}
+
+.neo-task-panel-header,
+.neo-activity-heading,
+.neo-comment > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.neo-task-comments h4,
+.neo-task-activity-panel h4 {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.neo-comment-list,
+.neo-activity-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.neo-comment {
+  display: grid;
+  gap: 0.35rem;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 0.75rem;
+}
+
+.neo-comment strong,
+.neo-activity-item strong {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  line-height: 1.2;
+}
+
+.neo-comment span,
+.neo-activity-heading span,
+.neo-muted-copy {
+  font-size: 0.8rem;
+  opacity: 0.78;
+}
+
+.neo-comment p,
+.neo-activity-item p {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.neo-comment-form {
+  gap: 0.75rem;
+}
+
+.neo-comment-form button {
+  justify-self: end;
+}
+
+.neo-activity-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 0.85rem;
+}
+
+.neo-activity-list.is-compact .neo-activity-item {
+  background: var(--background);
+  padding: 0.7rem;
+}
+
+.neo-date-trigger {
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.neo-date-popover {
+  width: auto;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem;
+}
+
+.neo-date-clear {
+  margin-top: 0.75rem;
+  width: 100%;
 }
 
 .neo-active-row {
@@ -743,7 +852,8 @@
   }
 
   .neo-project-overview,
-  .neo-task-controls {
+  .neo-task-controls,
+  .neo-task-support-grid {
     grid-template-columns: 1fr;
   }
 
@@ -813,8 +923,13 @@
   .neo-project-actions > a,
   .neo-project-actions form > button,
   .neo-filter-actions > button,
-  .neo-filter-actions > a {
+  .neo-filter-actions > a,
+  .neo-comment-form button {
     justify-content: center;
+  }
+
+  .neo-comment-form button {
+    width: 100%;
   }
 
   .neo-stat-value {
