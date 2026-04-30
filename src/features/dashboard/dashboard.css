@@ -391,7 +391,140 @@
 .neo-project-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.neo-project-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+.neo-project-card,
+.neo-task-card {
+  display: grid;
+  gap: 1rem;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 1rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-project-card-header,
+.neo-task-card-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.neo-project-card h3,
+.neo-task-card h3 {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  line-height: 1.15;
+}
+
+.neo-project-card p,
+.neo-task-card p,
+.neo-project-card-meta,
+.neo-task-meta {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.neo-project-card-meta,
+.neo-task-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.neo-task-meta {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.neo-task-meta div {
+  display: grid;
+  gap: 0.15rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.65rem;
+}
+
+.neo-task-meta dt {
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.neo-task-meta dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.neo-project-overview,
+.neo-detail-grid,
+.neo-filter-form,
+.neo-task-form-grid,
+.neo-task-controls {
+  display: grid;
+  gap: 1rem;
+}
+
+.neo-project-overview {
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
+  align-items: start;
+}
+
+.neo-detail-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.neo-filter-actions,
+.neo-task-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.neo-task-badges {
+  justify-content: flex-end;
+}
+
+.neo-native-select {
+  min-height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+  color: var(--foreground);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  font-weight: 800;
+}
+
+.neo-native-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.neo-task-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.neo-task-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.neo-task-controls {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
 }
 
 .neo-active-row {
@@ -481,6 +614,10 @@
   max-width: 760px;
   margin-top: 1rem;
   font-size: 1rem;
+}
+
+.neo-project-hero {
+  align-items: center;
 }
 
 .neo-hero-actions {
@@ -605,6 +742,20 @@
     grid-template-columns: 1fr;
   }
 
+  .neo-project-overview,
+  .neo-task-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .neo-project-card-header,
+  .neo-task-card-main {
+    flex-direction: column;
+  }
+
+  .neo-task-badges {
+    justify-content: flex-start;
+  }
+
   .neo-metric-strip {
     grid-template-columns: 1fr;
   }
@@ -635,7 +786,34 @@
     width: 100%;
   }
 
-  .neo-hero-actions > button {
+  .neo-hero-actions > button,
+  .neo-hero-actions > a,
+  .neo-hero-actions [data-slot="dialog-trigger"] {
+    justify-content: center;
+  }
+
+  .neo-project-card-meta,
+  .neo-task-meta,
+  .neo-task-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .neo-project-actions,
+  .neo-project-actions > button,
+  .neo-project-actions > a,
+  .neo-project-actions form,
+  .neo-project-actions form > button,
+  .neo-filter-actions,
+  .neo-filter-actions > button,
+  .neo-filter-actions > a {
+    width: 100%;
+  }
+
+  .neo-project-actions > button,
+  .neo-project-actions > a,
+  .neo-project-actions form > button,
+  .neo-filter-actions > button,
+  .neo-filter-actions > a {
     justify-content: center;
   }
 

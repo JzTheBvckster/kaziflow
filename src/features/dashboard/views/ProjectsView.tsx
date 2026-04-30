@@ -37,14 +37,6 @@ import { Label } from "@/src/components/ui/label";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/src/components/ui/table";
-import {
   archiveProject,
   createProject,
   updateProject,
@@ -70,7 +62,7 @@ export default function ProjectsView({
 
   return (
     <>
-      <section className="neo-hero">
+      <section className="neo-hero neo-project-hero">
         <div>
           <Badge className="mb-4">Project control</Badge>
           <h1>Projects</h1>
@@ -131,58 +123,38 @@ export default function ProjectsView({
         </div>
 
         {projects.length > 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Workspace projects</CardTitle>
-              <CardDescription>
-                Open a project for details. Workspace owners can update or archive.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-secondary-background text-foreground">
-                    <TableHead className="text-foreground">Project</TableHead>
-                    <TableHead className="text-foreground">Tasks</TableHead>
-                    <TableHead className="text-foreground">Updated</TableHead>
-                    <TableHead className="text-foreground">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {projects.map((project) => (
-                    <TableRow
-                      key={project.id}
-                      className="bg-secondary-background text-foreground"
-                    >
-                      <TableCell>
-                        <span className="neo-table-primary">{project.title}</span>
-                        <span className="neo-table-secondary">
-                          {project.description || "No description yet."}
-                        </span>
-                      </TableCell>
-                      <TableCell>{project.taskCount}</TableCell>
-                      <TableCell>{formatDate(project.updatedAt)}</TableCell>
-                      <TableCell>
-                        <div className="neo-project-actions">
-                          <Button asChild size="sm">
-                            <Link href={`/projects/${project.id}`}>View</Link>
-                          </Button>
-                          {canManageProjects ? (
-                            <>
-                              <EditProjectDialog project={project} />
-                              <ArchiveProjectDialog project={project} />
-                            </>
-                          ) : (
-                            <Badge>Read only</Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <div className="neo-project-card-grid">
+            {projects.map((project) => (
+              <article className="neo-project-card" key={project.id}>
+                <div className="neo-project-card-header">
+                  <div>
+                    <h3>{project.title}</h3>
+                    <p>{project.description || "No description yet."}</p>
+                  </div>
+                  <Badge>{project.taskCount} task{project.taskCount === 1 ? "" : "s"}</Badge>
+                </div>
+                <div className="neo-project-card-meta">
+                  <span>Updated {formatDate(project.updatedAt)}</span>
+                  <span>Created {formatDate(project.createdAt)}</span>
+                </div>
+                <div className="neo-project-actions">
+                  <Button asChild>
+                    <Link href={`/projects/${project.id}`}>
+                      <NeoIcon name="right" size={18} /> Open
+                    </Link>
+                  </Button>
+                  {canManageProjects ? (
+                    <>
+                      <EditProjectDialog project={project} />
+                      <ArchiveProjectDialog project={project} />
+                    </>
+                  ) : (
+                    <Badge>Read only</Badge>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
         ) : (
           <Card>
             <CardHeader>

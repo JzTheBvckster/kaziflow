@@ -9,14 +9,28 @@ import { prisma } from "@/src/lib/prisma";
 import { createClient } from "@/src/lib/supabase/server";
 import { getWorkspaceContext } from "@/src/features/workspaces/actions";
 import type {
+  ProjectTaskFilters,
   ProjectDetails,
   ProjectListState,
   ProjectSummary,
+  TaskPriorityValue,
+  TaskStatusValue,
 } from "@/src/features/projects/types";
 
 const PROJECT_MANAGER_ROLE = "owner";
 const PROJECT_LIST_LIMIT = 100;
 const PROJECT_TASK_DETAILS_LIMIT = 50;
+const ALL_ASSIGNEES_FILTER = "all";
+const UNASSIGNED_FILTER = "unassigned";
+const NO_ASSIGNEE_VALUE = "none";
+const TASK_STATUSES = [
+  "TODO",
+  "IN_PROGRESS",
+  "IN_REVIEW",
+  "BLOCKED",
+  "DONE",
+] as const;
+const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 
 const projectIdSchema = z.string().uuid("Choose a valid project.");
 const projectTitleSchema = z
@@ -28,6 +42,39 @@ const projectDescriptionSchema = z
   .string()
   .trim()
   .max(600, "Project description must be 600 characters or fewer.");
+const taskIdSchema = z.string().uuid("Choose a valid task.");
+const taskTitleSchema = z
+  .string()
+  .trim()
+  .min(2, "Task title must be at least 2 characters.")
+  .max(160, "Task title must be 160 characters or fewer.");
+const taskDescriptionSchema = z
+  .string()
+  .trim()
+  .max(800, "Task description must be 800 characters or fewer.");
+const taskStatusSchema = z.enum(TASK_STATUSES);
+const taskPrioritySchema = z.enum(TASK_PRIORITIES);
+const optionalAssigneeSchema = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" || value === NO_ASSIGNEE_VALUE ? null : value))
+  .pipe(z.string().uuid().nullable());
+const dueDateSchema = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" ? null : value))
+  .pipe(z.string().date().nullable());
+const assigneeFilterSchema = z
+  .string()
+  .trim()
+  .transform((value) => {
+    if (!value || value === ALL_ASSIGNEES_FILTER) {
+      return undefined;
+    }
+
+    return value;
+  })
+  .pipe(z.union([z.literal(UNASSIGNED_FILTER), z.string().uuid()]).optional());
 
 type AuthenticatedUser = {
   id: string;
@@ -50,6 +97,36 @@ function projectDetailsRedirect(
   message: string,
 ): never {
   redirect(`/projects/${projectId}?project${type === "success" ? "Success" : "Error"}=${encodeURIComponent(message)}`);
+}
+
+function projectDetailsUrl(
+  projectId: string,
+  type: "success" | "error",
+  message: string,
+  filters?: ProjectTaskFilters,
+) {
+  const params = new URLSearchParams({
+    [`project${type === "success" ? "Success" : "Error"}`]: message,
+  });
+
+  if (filters?.status) {
+    params.set("status", filters.status);
+  }
+
+  if (filters?.assigneeId) {
+    params.set("assignee", filters.assigneeId);
+  }
+
+  return `/projects/${projectId}?${params.toString()}`;
+}
+
+function projectTaskRedirect(
+  projectId: string,
+  type: "success" | "error",
+  message: string,
+  filters?: ProjectTaskFilters,
+): never {
+  redirect(projectDetailsUrl(projectId, type, message, filters));
 }
 
 function toAuthenticatedUser(user: User): AuthenticatedUser | null {
@@ -117,6 +194,97 @@ async function getActiveWorkspaceOwnerIdOrRedirect() {
   }
 
   return context.activeWorkspace.id;
+}
+
+function getFiltersFromFormData(formData: FormData): ProjectTaskFilters {
+  const status = taskStatusSchema.safeParse(getField(formData, "filterStatus"));
+  const assignee = assigneeFilterSchema.safeParse(getField(formData, "filterAssignee"));
+
+  return {
+    status: status.success ? status.data : undefined,
+    assigneeId: assignee.success ? assignee.data : undefined,
+  };
+}
+
+function parseTaskFilters(input?: {
+  status?: string;
+  assigneeId?: string;
+}): ProjectTaskFilters {
+  const status = taskStatusSchema.safeParse(input?.status);
+  const assignee = assigneeFilterSchema.safeParse(input?.assigneeId || "");
+
+  return {
+    status: status.success ? status.data : undefined,
+    assigneeId: assignee.success ? assignee.data : undefined,
+  };
+}
+
+async function requireProjectMembership(projectId: string) {
+  const user = await requireUser();
+  const parsedProjectId = projectIdSchema.safeParse(projectId);
+
+  if (!parsedProjectId.success) {
+    return null;
+  }
+
+  const project = await prisma.project.findFirst({
+    where: {
+      id: parsedProjectId.data,
+      archivedAt: null,
+      workspace: {
+        members: {
+          some: { profileId: user.id },
+        },
+      },
+    },
+    include: {
+      workspace: {
+        include: {
+          members: {
+            include: { profile: true },
+            orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+          },
+        },
+      },
+    },
+  });
+
+  if (!project) {
+    return null;
+  }
+
+  const currentMembership = project.workspace.members.find(
+    (member) => member.profileId === user.id,
+  );
+
+  return {
+    user,
+    project,
+    currentMembership,
+    workspaceMembers: project.workspace.members,
+    canManageProject: currentMembership?.role === PROJECT_MANAGER_ROLE,
+  };
+}
+
+async function validateWorkspaceAssignee(
+  workspaceId: string,
+  assigneeId: string | null,
+) {
+  if (!assigneeId) {
+    return null;
+  }
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      profileId_workspaceId: {
+        profileId: assigneeId,
+        workspaceId,
+      },
+    },
+    select: { profileId: true },
+  });
+
+  return membership?.profileId ?? null;
 }
 
 function summarizeProject(project: {
@@ -188,37 +356,40 @@ export async function listActiveWorkspaceProjects(): Promise<ProjectListState> {
   };
 }
 
-export async function getProjectDetails(projectId: string): Promise<ProjectDetails | null> {
-  const user = await requireUser();
-  const parsedProjectId = projectIdSchema.safeParse(projectId);
+export async function getProjectDetails(
+  projectId: string,
+  filters?: {
+    status?: string;
+    assigneeId?: string;
+  },
+): Promise<ProjectDetails | null> {
+  const projectMembership = await requireProjectMembership(projectId);
 
-  if (!parsedProjectId.success) {
+  if (!projectMembership) {
     return null;
   }
 
-  const project = await prisma.project.findFirst({
-    where: {
-      id: parsedProjectId.data,
-      archivedAt: null,
-      workspace: {
-        members: {
-          some: { profileId: user.id },
-        },
-      },
-    },
+  const taskFilters = parseTaskFilters(filters);
+  const project = await prisma.project.findUnique({
+    where: { id: projectMembership.project.id },
     include: {
       workspace: {
-        include: {
-          members: {
-            select: {
-              profileId: true,
-              role: true,
-            },
-          },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
         },
       },
       tasks: {
         include: { assignee: true },
+        where: {
+          ...(taskFilters.status ? { status: taskFilters.status } : {}),
+          ...(taskFilters.assigneeId === UNASSIGNED_FILTER
+            ? { assigneeId: null }
+            : taskFilters.assigneeId
+              ? { assigneeId: taskFilters.assigneeId }
+              : {}),
+        },
         orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
         take: PROJECT_TASK_DETAILS_LIMIT,
       },
@@ -234,14 +405,20 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
 
   return {
     ...summarizeProject(project),
-    canManageProject: project.workspace.members.some(
-      (member) => member.profileId === user.id && member.role === PROJECT_MANAGER_ROLE,
-    ),
+    canManageProject: projectMembership.canManageProject,
+    canManageTasks: Boolean(projectMembership.currentMembership),
+    taskFilters,
     workspace: {
       id: project.workspace.id,
       name: project.workspace.name,
       slug: project.workspace.slug,
     },
+    members: projectMembership.workspaceMembers.map((member) => ({
+      id: member.profile.id,
+      email: member.profile.email,
+      fullName: member.profile.fullName,
+      avatarUrl: member.profile.avatarUrl,
+    })),
     tasks: project.tasks.map((task) => ({
       id: task.id,
       title: task.title,
@@ -249,6 +426,7 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
       status: task.status,
       priority: task.priority,
       dueDate: task.dueDate?.toISOString() ?? null,
+      updatedAt: task.updatedAt.toISOString(),
       assignee: task.assignee
         ? {
             id: task.assignee.id,
@@ -384,4 +562,129 @@ export async function archiveProject(formData: FormData) {
 
   revalidatePath("/", "layout");
   projectRedirect("success", "Project archived.");
+}
+
+export async function createTask(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before adding tasks.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership) {
+    projectRedirect("error", "Project not found in your workspace access.");
+  }
+
+  const title = taskTitleSchema.safeParse(getField(formData, "title"));
+  const description = taskDescriptionSchema.safeParse(getField(formData, "description"));
+  const status = taskStatusSchema.safeParse(getField(formData, "status") || "TODO");
+  const priority = taskPrioritySchema.safeParse(getField(formData, "priority") || "MEDIUM");
+  const dueDate = dueDateSchema.safeParse(getField(formData, "dueDate"));
+  const assigneeId = optionalAssigneeSchema.safeParse(getField(formData, "assigneeId"));
+
+  if (!title.success) {
+    projectTaskRedirect(projectId.data, "error", title.error.issues[0]?.message || "Enter a valid task title.", filters);
+  }
+
+  if (!description.success) {
+    projectTaskRedirect(projectId.data, "error", description.error.issues[0]?.message || "Enter a shorter task description.", filters);
+  }
+
+  if (!status.success || !priority.success || !dueDate.success || !assigneeId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose valid task status, priority, due date, and assignee.", filters);
+  }
+
+  const validAssigneeId = await validateWorkspaceAssignee(
+    projectMembership.project.workspaceId,
+    assigneeId.data,
+  );
+
+  if (assigneeId.data && !validAssigneeId) {
+    projectTaskRedirect(projectId.data, "error", "Assignee must be a member of this workspace.", filters);
+  }
+
+  await prisma.task.create({
+    data: {
+      title: title.data,
+      description: description.data || null,
+      status: status.data,
+      priority: priority.data,
+      dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
+      projectId: projectMembership.project.id,
+      assigneeId: validAssigneeId,
+    },
+  });
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Task created.", filters);
+}
+
+export async function updateTask(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before updating tasks.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+
+  if (!taskId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose a valid task.", filters);
+  }
+
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership) {
+    projectRedirect("error", "Project not found in your workspace access.");
+  }
+
+  const status = taskStatusSchema.safeParse(getField(formData, "status"));
+  const priority = taskPrioritySchema.safeParse(getField(formData, "priority"));
+  const dueDate = dueDateSchema.safeParse(getField(formData, "dueDate"));
+  const assigneeId = optionalAssigneeSchema.safeParse(getField(formData, "assigneeId"));
+
+  if (!status.success || !priority.success || !dueDate.success || !assigneeId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose valid task status, priority, due date, and assignee.", filters);
+  }
+
+  const validAssigneeId = await validateWorkspaceAssignee(
+    projectMembership.project.workspaceId,
+    assigneeId.data,
+  );
+
+  if (assigneeId.data && !validAssigneeId) {
+    projectTaskRedirect(projectId.data, "error", "Assignee must be a member of this workspace.", filters);
+  }
+
+  const updated = await prisma.task.updateMany({
+    where: {
+      id: taskId.data,
+      projectId: projectMembership.project.id,
+      project: {
+        archivedAt: null,
+        workspace: {
+          members: {
+            some: { profileId: projectMembership.user.id },
+          },
+        },
+      },
+    },
+    data: {
+      status: status.data,
+      priority: priority.data,
+      dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
+      assigneeId: validAssigneeId,
+    },
+  });
+
+  if (updated.count === 0) {
+    projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Task updated.", filters);
 }
