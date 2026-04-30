@@ -53,7 +53,6 @@ import {
 import type {
   NotificationSummary,
   WorkspaceContext,
-  WorkspaceInviteCandidate,
   WorkspaceInviteSummary,
   WorkspaceMemberSummary,
   WorkspaceMemberWorkload,
@@ -106,7 +105,6 @@ type TeamViewProps = {
   invites: WorkspaceInviteSummary[];
   notifications: NotificationSummary[];
   workloads: WorkspaceMemberWorkload[];
-  inviteCandidates: WorkspaceInviteCandidate[];
   workspaceSuccess?: string;
   workspaceError?: string;
 };
@@ -117,14 +115,11 @@ export default function TeamView({
   invites,
   notifications,
   workloads,
-  inviteCandidates,
   workspaceSuccess,
   workspaceError,
 }: TeamViewProps) {
   const [panelOpen, setPanelOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteSearch, setInviteSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const activeWorkspace = workspaceContext.activeWorkspace;
@@ -147,7 +142,6 @@ export default function TeamView({
     0,
   );
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const normalizedInviteSearch = inviteSearch.trim().toLowerCase();
   const collator = useMemo(
     () => new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }),
     [],
@@ -227,18 +221,6 @@ export default function TeamView({
   const memberCountLabel = isFiltering
     ? `${filteredMembers.length} of ${members.length}`
     : `${members.length}`;
-  const visibleInviteCandidates = inviteCandidates
-    .filter((candidate) => {
-      if (!normalizedInviteSearch) {
-        return true;
-      }
-
-      return (
-        candidate.email.toLowerCase().includes(normalizedInviteSearch) ||
-        candidate.fullName?.toLowerCase().includes(normalizedInviteSearch)
-      );
-    })
-    .slice(0, 8);
   const completionRate =
     assignedTaskCount > 0
       ? Math.round(
@@ -349,8 +331,6 @@ export default function TeamView({
                     <Input
                       name="email"
                       type="email"
-                      value={inviteEmail}
-                      onChange={(event) => setInviteEmail(event.target.value)}
                       required
                       maxLength={254}
                       disabled={!canAddMembers}
@@ -360,47 +340,6 @@ export default function TeamView({
                       The user must have signed in once so their profile exists.
                     </small>
                   </label>
-                  {canAddMembers ? (
-                    <div className="neo-user-finder">
-                      <label className="neo-field-label">
-                        <span>Find people using KaziFlow</span>
-                        <Input
-                          value={inviteSearch}
-                          onChange={(event) => setInviteSearch(event.target.value)}
-                          placeholder="Search name or email"
-                        />
-                      </label>
-                      <div className="neo-user-results">
-                        {visibleInviteCandidates.length > 0 ? (
-                          visibleInviteCandidates.map((candidate) => (
-                            <button
-                              key={candidate.id}
-                              type="button"
-                              className="neo-user-result"
-                              onClick={() => setInviteEmail(candidate.email)}
-                            >
-                              <Avatar>
-                                <AvatarFallback>
-                                  {getInitials(candidate.fullName || candidate.email)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span>
-                                <strong>{candidate.fullName || candidate.email}</strong>
-                                <small>{candidate.email}</small>
-                              </span>
-                              <Badge>Select</Badge>
-                            </button>
-                          ))
-                        ) : (
-                          <p className="neo-muted-copy">
-                            {inviteCandidates.length > 0
-                              ? "No registered users match that search."
-                              : "No other registered users are available to invite yet."}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ) : null}
                   <Button type="submit" disabled={!canAddMembers}>
                     <NeoIcon name="mail" size={20} /> Send invite
                   </Button>
