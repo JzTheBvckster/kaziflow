@@ -245,7 +245,7 @@ function DashboardShellContent({
                           </SelectContent>
                         </Select>
                       ) : (
-                        <Button asChild className="w-full">
+                        <Button asChild className="neo-sidebar-create w-full">
                           <Link href="/settings" onClick={closeMobileSidebar}>
                             <NeoIcon name="add" size={18} /> Create workspace
                           </Link>
@@ -301,11 +301,20 @@ function DashboardShellContent({
                     <p className="text-sm">Authenticated workspace session.</p>
                   </HoverCardContent>
                 </HoverCard>
-                <Button asChild variant="neutral" className="neo-sidebar-logout">
-                  <Link href="/logout" onClick={closeMobileSidebar}>
+                <form
+                  action="/logout"
+                  method="post"
+                  className="neo-sidebar-logout-form"
+                  onSubmit={closeMobileSidebar}
+                >
+                  <Button
+                    type="submit"
+                    variant="neutral"
+                    className="neo-sidebar-logout"
+                  >
                     <NeoIcon name="exit" size={18} /> Logout
-                  </Link>
-                </Button>
+                  </Button>
+                </form>
               </SidebarFooter>
             </Sidebar>
 

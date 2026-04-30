@@ -140,7 +140,21 @@
   font-size: 0.75rem;
 }
 
+.neo-sidebar-create,
 .neo-sidebar-logout {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.neo-sidebar-create span,
+.neo-sidebar-logout span {
+  min-width: 0;
+}
+
+.neo-sidebar-logout-form {
+  margin: 0;
   width: 100%;
 }
 
