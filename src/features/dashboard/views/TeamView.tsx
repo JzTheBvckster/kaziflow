@@ -48,6 +48,7 @@ import {
 import {
   createWorkspaceInvite,
   markNotificationRead,
+  respondToWorkspaceInvite,
   sendWorkspaceAnnouncement,
 } from "@/src/features/workspaces/actions";
 import type {
@@ -125,6 +126,9 @@ export default function TeamView({
   const activeWorkspace = workspaceContext.activeWorkspace;
   const canAddMembers = activeWorkspace?.role === "owner";
   const ownerCount = members.filter((member) => member.role === "owner").length;
+  const actionableInvites = notifications.filter(
+    (item) => item.invite?.status === "pending",
+  );
   const unreadNotifications = notifications.filter((item) => !item.readAt);
   const pendingInvites = invites.filter(
     (invite) => invite.status === "pending",
@@ -247,8 +251,8 @@ export default function TeamView({
         <div className="neo-hero-actions">
           <Button asChild>
             <a href="#team-notifications">
-              <NeoIcon name="message" size={20} /> {unreadNotifications.length}{" "}
-              alerts
+              <NeoIcon name="message" size={20} />{" "}
+              {actionableInvites.length + unreadNotifications.length} alerts
             </a>
           </Button>
           <Button asChild variant="neutral">
@@ -303,7 +307,8 @@ export default function TeamView({
             <CardHeader>
               <CardTitle>Email invite</CardTitle>
               <CardDescription>
-                Owners can record an email invite and notify registered users.
+                Owners can send an in-app invite that users accept without
+                email.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -322,7 +327,7 @@ export default function TeamView({
                     <Badge>{activeWorkspace.role}</Badge>
                     <p>
                       {canAddMembers
-                        ? "Registered users also receive an in-app notification."
+                        ? "Registered users receive an actionable in-app invite."
                         : "Ask an owner to add members to this workspace."}
                     </p>
                   </div>
@@ -337,7 +342,7 @@ export default function TeamView({
                       placeholder="teammate@example.com"
                     />
                     <small>
-                      The user must have signed in once so their profile exists.
+                      Pick a registered user below or enter their exact email.
                     </small>
                   </label>
                   <Button type="submit" disabled={!canAddMembers}>
@@ -545,6 +550,57 @@ export default function TeamView({
             </p>
           </div>
         </div>
+        {actionableInvites.length > 0 ? (
+          <Card className="mb-4">
+            <CardHeader>
+              <CardTitle>Workspace invitations</CardTitle>
+              <CardDescription>
+                Accept or decline invites without leaving KaziFlow.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {actionableInvites.map((notification) => (
+                <div className="neo-workspace-focus" key={notification.id}>
+                  <div>
+                    <span>Invite</span>
+                    <strong>{notification.workspace.name}</strong>
+                    <p>
+                      {notification.invite?.invitedBy.fullName ||
+                        notification.invite?.invitedBy.email}{" "}
+                      invited {notification.invite?.email}.
+                    </p>
+                  </div>
+                  <div className="neo-invite-actions">
+                    <form action={respondToWorkspaceInvite}>
+                      <input
+                        type="hidden"
+                        name="inviteId"
+                        value={notification.invite?.id || ""}
+                      />
+                      <input type="hidden" name="response" value="accepted" />
+                      <input type="hidden" name="redirectPath" value="/team" />
+                      <Button type="submit" size="sm">
+                        <NeoIcon name="check" size={16} /> Accept
+                      </Button>
+                    </form>
+                    <form action={respondToWorkspaceInvite}>
+                      <input
+                        type="hidden"
+                        name="inviteId"
+                        value={notification.invite?.id || ""}
+                      />
+                      <input type="hidden" name="response" value="declined" />
+                      <input type="hidden" name="redirectPath" value="/team" />
+                      <Button type="submit" size="sm" variant="neutral">
+                        Decline
+                      </Button>
+                    </form>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ) : null}
         <div className="neo-grid">
           <Card>
             <CardHeader>
@@ -632,15 +688,49 @@ export default function TeamView({
                 notifications.map((notification) => (
                   <div className="neo-workspace-focus" key={notification.id}>
                     <div>
-                      <span>{notification.readAt ? "Read" : "Unread"}</span>
+                      <span>
+                        {notification.invite
+                          ? `Invite ${notification.invite.status}`
+                          : notification.readAt
+                            ? "Read"
+                            : "Unread"}
+                      </span>
                       <strong>{notification.title}</strong>
                       <p>{notification.body}</p>
+                      <p>{notification.workspace.name}</p>
                     </div>
                     <div className="grid gap-2">
                       <Badge>
                         {new Date(notification.createdAt).toLocaleDateString()}
                       </Badge>
-                      {!notification.readAt ? (
+                      {notification.invite?.status === "pending" ? (
+                        <div className="neo-invite-actions">
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="accepted" />
+                            <input type="hidden" name="redirectPath" value="/team" />
+                            <Button size="sm" type="submit">
+                              <NeoIcon name="check" size={16} /> Accept
+                            </Button>
+                          </form>
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="declined" />
+                            <input type="hidden" name="redirectPath" value="/team" />
+                            <Button size="sm" variant="neutral" type="submit">
+                              Decline
+                            </Button>
+                          </form>
+                        </div>
+                      ) : !notification.readAt ? (
                         <form action={markNotificationRead}>
                           <input
                             type="hidden"

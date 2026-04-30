@@ -220,6 +220,7 @@ model WorkspaceInvite {
   invitedById String   @db.Uuid
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   invitedBy   Profile   @relation("WorkspaceInviteSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  notifications Notification[]
   createdAt   DateTime @default(now())
 
   @@index([workspaceId, createdAt])
@@ -232,10 +233,13 @@ model Notification {
   readAt      DateTime?
   workspaceId String   @db.Uuid
   recipientId String   @db.Uuid
+  inviteId    String?  @db.Uuid
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   recipient   Profile   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  invite      WorkspaceInvite? @relation(fields: [inviteId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
 
   @@index([recipientId, readAt, createdAt])
   @@index([workspaceId, createdAt])
+  @@index([inviteId])
 }

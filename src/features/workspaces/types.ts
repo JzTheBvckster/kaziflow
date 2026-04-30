@@ -52,6 +52,19 @@ export type NotificationSummary = {
   body: string;
   readAt: string | null;
   createdAt: string;
+  workspace: {
+    id: string;
+    name: string;
+  };
+  invite: {
+    id: string;
+    email: string;
+    status: string;
+    invitedBy: {
+      email: string;
+      fullName: string | null;
+    };
+  } | null;
 };
 
 export type WorkspaceTemplateSummary = {

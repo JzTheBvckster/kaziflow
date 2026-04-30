@@ -39,6 +39,7 @@ const memberEmailSchema = z
   .transform((email) => email.toLowerCase());
 const inviteEmailSchema = memberEmailSchema;
 const notificationIdSchema = z.string().uuid("Choose a valid notification.");
+const inviteIdSchema = z.string().uuid("Choose a valid invite.");
 const announcementTitleSchema = z
   .string()
   .trim()
@@ -288,19 +289,31 @@ export async function getActiveWorkspaceInvites(): Promise<WorkspaceInviteSummar
 
 export async function getActiveWorkspaceNotifications(): Promise<NotificationSummary[]> {
   const user = await requireUser();
-  const context = await getWorkspaceContext();
-
-  if (!context.activeWorkspace) {
-    return [];
-  }
 
   const notifications = await prisma.notification.findMany({
     where: {
-      workspaceId: context.activeWorkspace.id,
       recipientId: user.id,
     },
+    include: {
+      workspace: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      invite: {
+        include: {
+          invitedBy: {
+            select: {
+              email: true,
+              fullName: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: { createdAt: "desc" },
-    take: 20,
+    take: 40,
   });
 
   return notifications.map((notification) => ({
@@ -309,6 +322,21 @@ export async function getActiveWorkspaceNotifications(): Promise<NotificationSum
     body: notification.body,
     readAt: notification.readAt?.toISOString() ?? null,
     createdAt: notification.createdAt.toISOString(),
+    workspace: {
+      id: notification.workspace.id,
+      name: notification.workspace.name,
+    },
+    invite: notification.invite
+      ? {
+          id: notification.invite.id,
+          email: notification.invite.email,
+          status: notification.invite.status,
+          invitedBy: {
+            email: notification.invite.invitedBy.email,
+            fullName: notification.invite.invitedBy.fullName,
+          },
+        }
+      : null,
   }));
 }
 
@@ -638,15 +666,6 @@ export async function createWorkspaceInvite(formData: FormData) {
     workspaceRedirect("/team", "error", "Only workspace owners can invite members.");
   }
 
-  await prisma.workspaceInvite.create({
-    data: {
-      email: email.data,
-      token: crypto.randomUUID(),
-      workspaceId: workspaceId.data,
-      invitedById: user.id,
-    },
-  });
-
   const profile = await prisma.profile.findFirst({
     where: {
       email: {
@@ -656,19 +675,35 @@ export async function createWorkspaceInvite(formData: FormData) {
     },
   });
 
+  const invite = await prisma.workspaceInvite.create({
+    data: {
+      email: email.data,
+      token: crypto.randomUUID(),
+      workspaceId: workspaceId.data,
+      invitedById: user.id,
+    },
+  });
+
   if (profile) {
     await prisma.notification.create({
       data: {
         workspaceId: workspaceId.data,
         recipientId: profile.id,
         title: `Invite to ${ownerMembership.workspace.name}`,
-        body: `${user.fullName || user.email} invited you to join ${ownerMembership.workspace.name}.`,
+        body: `${user.fullName || user.email} invited you to join ${ownerMembership.workspace.name}. Accept or decline directly in KaziFlow.`,
+        inviteId: invite.id,
       },
     });
   }
 
   revalidatePath("/", "layout");
-  workspaceRedirect("/team", "success", `Invite recorded for ${email.data}.`);
+  workspaceRedirect(
+    "/team",
+    "success",
+    profile
+      ? `Invite sent inside KaziFlow to ${email.data}.`
+      : `Invite recorded for ${email.data}. They will need to sign in before in-app delivery is possible.`,
+  );
 }
 
 export async function markNotificationRead(formData: FormData) {
@@ -693,6 +728,87 @@ export async function markNotificationRead(formData: FormData) {
 
   revalidatePath("/", "layout");
   workspaceRedirect(redirectPath.success ? redirectPath.data : "/settings", "success", "Notification marked read.");
+}
+
+export async function respondToWorkspaceInvite(formData: FormData) {
+  const user = await requireUser();
+  const inviteId = inviteIdSchema.safeParse(getField(formData, "inviteId"));
+  const response = z.enum(["accepted", "declined"]).safeParse(getField(formData, "response"));
+  const redirectPath = redirectPathSchema.safeParse(getField(formData, "redirectPath") || "/team");
+
+  if (!inviteId.success || !response.success) {
+    workspaceRedirect("/team", "error", "Choose a valid invite response.");
+  }
+
+  const invite = await prisma.workspaceInvite.findUnique({
+    where: { id: inviteId.data },
+    include: { workspace: true },
+  });
+
+  if (!invite || invite.email.toLowerCase() !== user.email) {
+    workspaceRedirect("/team", "error", "That invite is not available for your account.");
+  }
+
+  if (invite.status !== "pending") {
+    workspaceRedirect(
+      redirectPath.success ? redirectPath.data : "/team",
+      "error",
+      `That invite has already been ${invite.status}.`,
+    );
+  }
+
+  if (response.data === "declined") {
+    await prisma.$transaction([
+      prisma.workspaceInvite.update({
+        where: { id: invite.id },
+        data: { status: "declined" },
+      }),
+      prisma.notification.updateMany({
+        where: { inviteId: invite.id, recipientId: user.id },
+        data: { readAt: new Date() },
+      }),
+    ]);
+
+    revalidatePath("/", "layout");
+    workspaceRedirect(
+      redirectPath.success ? redirectPath.data : "/team",
+      "success",
+      `Invite to ${invite.workspace.name} declined.`,
+    );
+  }
+
+  await prisma.$transaction([
+    prisma.workspaceMember.upsert({
+      where: {
+        profileId_workspaceId: {
+          profileId: user.id,
+          workspaceId: invite.workspaceId,
+        },
+      },
+      create: {
+        role: WORKSPACE_MEMBER_ROLE,
+        profileId: user.id,
+        workspaceId: invite.workspaceId,
+      },
+      update: {},
+    }),
+    prisma.workspaceInvite.update({
+      where: { id: invite.id },
+      data: { status: "accepted" },
+    }),
+    prisma.notification.updateMany({
+      where: { inviteId: invite.id, recipientId: user.id },
+      data: { readAt: new Date() },
+    }),
+  ]);
+
+  (await cookies()).set(ACTIVE_WORKSPACE_COOKIE, invite.workspaceId, getCookieOptions());
+  revalidatePath("/", "layout");
+  workspaceRedirect(
+    redirectPath.success ? redirectPath.data : "/team",
+    "success",
+    `You joined ${invite.workspace.name}.`,
+  );
 }
 
 export async function sendWorkspaceAnnouncement(formData: FormData) {
