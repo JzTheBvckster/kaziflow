@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
@@ -34,9 +35,17 @@ import {
 import { Textarea } from "@/src/components/ui/textarea";
 import {
   addTaskComment,
+  addTaskAttachment,
+  addTaskTimeEntry,
+  assignTaskLabel,
+  createProjectTemplate,
+  createTaskLabel,
   createTask,
+  moveTaskStatus,
+  summarizeTaskWithAi,
   updateTask,
 } from "@/src/features/projects/actions";
+import { createClient } from "@/src/lib/supabase/client";
 import type {
   ProjectDetails,
   ProjectTaskActivity,
@@ -63,9 +72,40 @@ export default function ProjectDetailsView({
   projectSuccess,
   projectError,
 }: ProjectDetailsViewProps) {
+  const router = useRouter();
   const activeFilterCount =
     (project.taskFilters.status ? 1 : 0) +
     (project.taskFilters.assigneeId ? 1 : 0);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`project-${project.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "Task",
+          filter: `projectId=eq.${project.id}`,
+        },
+        () => router.refresh(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "TaskActivity",
+        },
+        () => router.refresh(),
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [project.id, router]);
 
   return (
     <>
@@ -82,7 +122,14 @@ export default function ProjectDetailsView({
             </Link>
           </Button>
           {project.canManageTasks ? (
-            <CreateTaskDialog project={project} />
+            <>
+              <CreateTaskDialog project={project} />
+              <Button asChild variant="neutral">
+                <Link href={`/projects/${project.id}/report`}>
+                  <NeoIcon name="download" size={18} /> PDF report
+                </Link>
+              </Button>
+            </>
           ) : (
             <Button type="button" variant="neutral" disabled>
               Read only
@@ -120,6 +167,10 @@ export default function ProjectDetailsView({
           <div>
             <span>Updated</span>
             <strong>{formatShortDate(project.updatedAt)}</strong>
+          </div>
+          <div>
+            <span>Tracked</span>
+            <strong>{formatMinutes(project.tasks.reduce((total, task) => total + task.totalMinutes, 0))}</strong>
           </div>
         </div>
       </section>
@@ -202,8 +253,47 @@ export default function ProjectDetailsView({
               </form>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Project tools</CardTitle>
+              <CardDescription>
+                Labels, templates, and report-ready project data.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <form action={createTaskLabel} className="neo-tool-form">
+                <input type="hidden" name="projectId" value={project.id} />
+                <TaskFilterHiddenInputs filters={project.taskFilters} />
+                <label className="neo-field-label">
+                  <span>Label</span>
+                  <Input name="name" maxLength={32} placeholder="Client" required />
+                </label>
+                <label className="neo-field-label">
+                  <span>Color</span>
+                  <Input name="color" defaultValue="#ffd54b" pattern="#[0-9a-fA-F]{6}" />
+                </label>
+                <Button type="submit" variant="neutral">
+                  <NeoIcon name="add" size={18} /> Save label
+                </Button>
+              </form>
+              <form action={createProjectTemplate} className="neo-tool-form">
+                <input type="hidden" name="projectId" value={project.id} />
+                <label className="neo-field-label">
+                  <span>Template name</span>
+                  <Input name="name" maxLength={100} placeholder="Launch checklist" required />
+                </label>
+                <Button type="submit" variant="neutral">
+                  <NeoIcon name="bookmark" size={18} /> Save template
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       </section>
+
+      <KanbanBoard project={project} />
+      <CalendarView project={project} />
 
       <section className="neo-section">
         <div className="neo-section-header">
@@ -315,6 +405,121 @@ function CreateTaskDialog({ project }: { project: ProjectDetails }) {
   );
 }
 
+function KanbanBoard({ project }: { project: ProjectDetails }) {
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function moveTask(status: string) {
+    if (!draggedTaskId) {
+      return;
+    }
+
+    startTransition(async () => {
+      await moveTaskStatus({
+        projectId: project.id,
+        taskId: draggedTaskId,
+        status,
+      });
+      setDraggedTaskId(null);
+    });
+  }
+
+  return (
+    <section className="neo-section">
+      <div className="neo-section-header">
+        <div>
+          <h2 className="neo-section-title">Kanban Board</h2>
+          <p className="neo-section-subtitle">
+            Drag tasks between lanes to update status. Updates refresh in real time.
+          </p>
+        </div>
+        <Badge>{isPending ? "Moving..." : "Live board"}</Badge>
+      </div>
+      <div className="neo-kanban-board">
+        {taskStatusOptions.map((status) => {
+          const laneTasks = project.tasks.filter((task) => task.status === status.value);
+
+          return (
+            <section
+              className="neo-kanban-lane"
+              key={status.value}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => moveTask(status.value)}
+            >
+              <div className="neo-kanban-lane-header">
+                <h3>{status.label}</h3>
+                <Badge>{laneTasks.length}</Badge>
+              </div>
+              {laneTasks.length > 0 ? (
+                laneTasks.map((task) => (
+                  <article
+                    draggable={project.canManageTasks}
+                    className="neo-kanban-card"
+                    key={task.id}
+                    onDragStart={() => setDraggedTaskId(task.id)}
+                  >
+                    <strong>{task.title}</strong>
+                    <span>{task.assignee?.fullName || task.assignee?.email || "Unassigned"}</span>
+                    <div className="neo-task-badges">
+                      <Badge>{formatEnum(task.priority)}</Badge>
+                      {task.labels.map((label) => (
+                        <Badge key={label.id} style={{ backgroundColor: label.color }}>
+                          {label.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <p className="neo-muted-copy">Drop tasks here.</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function CalendarView({ project }: { project: ProjectDetails }) {
+  const datedTasks = project.tasks
+    .filter((task) => task.dueDate)
+    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+
+  return (
+    <section className="neo-section">
+      <div className="neo-section-header">
+        <div>
+          <h2 className="neo-section-title">Calendar View</h2>
+          <p className="neo-section-subtitle">
+            Due-date schedule for this project.
+          </p>
+        </div>
+        <Badge>{datedTasks.length} dated</Badge>
+      </div>
+      {datedTasks.length > 0 ? (
+        <div className="neo-calendar-list">
+          {datedTasks.map((task) => (
+            <article className="neo-calendar-item" key={task.id}>
+              <time>{formatDate(task.dueDate || task.updatedAt)}</time>
+              <div>
+                <strong>{task.title}</strong>
+                <p>{formatEnum(task.status)} · {formatEnum(task.priority)}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="pt-6">
+            <p className="neo-muted-copy">Set due dates on tasks to populate the calendar.</p>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  );
+}
+
 function TaskCard({
   project,
   task,
@@ -332,6 +537,11 @@ function TaskCard({
         <div className="neo-task-badges">
           <Badge>{formatEnum(task.status)}</Badge>
           <Badge>{formatEnum(task.priority)}</Badge>
+          {task.labels.map((label) => (
+            <Badge key={label.id} style={{ backgroundColor: label.color }}>
+              {label.name}
+            </Badge>
+          ))}
         </div>
       </div>
 
@@ -348,6 +558,10 @@ function TaskCard({
           <dt>Updated</dt>
           <dd>{formatDate(task.updatedAt)}</dd>
         </div>
+        <div>
+          <dt>Time</dt>
+          <dd>{formatMinutes(task.totalMinutes)}</dd>
+        </div>
       </dl>
 
       <div className="neo-task-support-grid">
@@ -361,6 +575,8 @@ function TaskCard({
           />
         </div>
       </div>
+
+      <TaskResourcePanel project={project} task={task} />
 
       {project.canManageTasks ? (
         <form action={updateTask} className="neo-task-controls">
@@ -482,6 +698,107 @@ function TaskFields({ project }: { project: ProjectDetails }) {
           <span>Due date</span>
           <DatePickerField name="dueDate" />
         </label>
+      </div>
+    </div>
+  );
+}
+
+function TaskResourcePanel({
+  project,
+  task,
+}: {
+  project: ProjectDetails;
+  task: ProjectTaskSummary;
+}) {
+  return (
+    <div className="neo-resource-grid">
+      <div className="neo-resource-panel">
+        <h4>Attachments</h4>
+        {task.attachments.length > 0 ? (
+          <div className="neo-resource-list">
+            {task.attachments.map((attachment) => (
+              <a href={attachment.url} key={attachment.id} target="_blank" rel="noreferrer">
+                <NeoIcon name="download" size={18} /> {attachment.name}
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="neo-muted-copy">No attachments yet.</p>
+        )}
+        {project.canManageTasks ? (
+          <form action={addTaskAttachment} className="neo-tool-form">
+            <input type="hidden" name="projectId" value={project.id} />
+            <input type="hidden" name="taskId" value={task.id} />
+            <TaskFilterHiddenInputs filters={project.taskFilters} />
+            <Input name="name" maxLength={120} placeholder="Spec file" required />
+            <Input name="url" type="url" maxLength={2000} placeholder="https://..." required />
+            <Button type="submit" variant="neutral">
+              <NeoIcon name="add" size={18} /> Attach
+            </Button>
+          </form>
+        ) : null}
+      </div>
+
+      <div className="neo-resource-panel">
+        <h4>Labels and time</h4>
+        {project.canManageTasks ? (
+          <div className="grid gap-3">
+            <form action={assignTaskLabel} className="neo-tool-form">
+              <input type="hidden" name="projectId" value={project.id} />
+              <input type="hidden" name="taskId" value={task.id} />
+              <TaskFilterHiddenInputs filters={project.taskFilters} />
+              <select className="neo-native-select" name="labelId" required>
+                <option value="">Choose label</option>
+                {project.labels.map((label) => (
+                  <option key={label.id} value={label.id}>
+                    {label.name}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="neutral">
+                <NeoIcon name="bookmark" size={18} /> Add label
+              </Button>
+            </form>
+            <form action={addTaskTimeEntry} className="neo-tool-form">
+              <input type="hidden" name="projectId" value={project.id} />
+              <input type="hidden" name="taskId" value={task.id} />
+              <TaskFilterHiddenInputs filters={project.taskFilters} />
+              <Input name="minutes" type="number" min={1} max={1440} placeholder="Minutes" required />
+              <Input name="note" maxLength={240} placeholder="Optional note" />
+              <Button type="submit" variant="neutral">
+                <NeoIcon name="time" size={18} /> Track
+              </Button>
+            </form>
+          </div>
+        ) : null}
+        {task.timeEntries.length > 0 ? (
+          <div className="neo-resource-list">
+            {task.timeEntries.slice(0, 3).map((entry) => (
+              <span key={entry.id}>
+                {formatMinutes(entry.minutes)} by {entry.author.fullName || entry.author.email}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="neo-muted-copy">No time tracked yet.</p>
+        )}
+      </div>
+
+      <div className="neo-resource-panel">
+        <h4>AI task summarizer</h4>
+        <p className="neo-muted-copy">
+          Generates a short manager-ready summary from task details, comments, and activity.
+        </p>
+        {project.canManageTasks ? (
+          <form action={summarizeTaskWithAi}>
+            <input type="hidden" name="projectId" value={project.id} />
+            <input type="hidden" name="taskId" value={task.id} />
+            <TaskFilterHiddenInputs filters={project.taskFilters} />
+            <Button type="submit" variant="neutral">
+              <NeoIcon name="analytics" size={18} /> Summarize
+            </Button>
+          </form>
+        ) : null}
       </div>
     </div>
   );
@@ -664,4 +981,14 @@ function formatShortDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(new Date(value));
+}
+
+function formatMinutes(minutes: number) {
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder > 0 ? `${hours}h ${remainder}m` : `${hours}h`;
 }

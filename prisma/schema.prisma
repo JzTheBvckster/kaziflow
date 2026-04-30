@@ -25,6 +25,10 @@ enum TaskActivityAction {
   TASK_CREATED
   TASK_UPDATED
   COMMENT_ADDED
+  ATTACHMENT_ADDED
+  LABEL_UPDATED
+  TIME_TRACKED
+  SUMMARY_GENERATED
 }
 
 enum ThemeMode {
@@ -50,6 +54,9 @@ model Profile {
   tasks       Task[]      @relation("TaskAssignee")
   taskComments TaskComment[] @relation("TaskCommentAuthor")
   taskActivities TaskActivity[] @relation("TaskActivityActor")
+  taskTimeEntries TaskTimeEntry[] @relation("TaskTimeEntryAuthor")
+  notifications Notification[] @relation("NotificationRecipient")
+  sentInvites WorkspaceInvite[] @relation("WorkspaceInviteSender")
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 }
@@ -60,6 +67,10 @@ model Workspace {
   slug        String      @unique
   projects    Project[]
   members     WorkspaceMember[]
+  labels      TaskLabel[]
+  templates   ProjectTemplate[]
+  invites     WorkspaceInvite[]
+  notifications Notification[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 }
@@ -83,6 +94,7 @@ model Project {
   workspaceId String      @db.Uuid
   workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   tasks       Task[]
+  templates   ProjectTemplate[]
   archivedAt  DateTime?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -101,8 +113,60 @@ model Task {
   assignee    Profile?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   comments    TaskComment[]
   activities  TaskActivity[]
+  attachments TaskAttachment[]
+  labelAssignments TaskLabelAssignment[]
+  timeEntries TaskTimeEntry[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+}
+
+model TaskLabel {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  color       String   @default("#ffd54b")
+  workspaceId String   @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignments TaskLabelAssignment[]
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, name])
+}
+
+model TaskLabelAssignment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @db.Uuid
+  labelId   String   @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label     TaskLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([taskId, labelId])
+  @@index([labelId])
+}
+
+model TaskAttachment {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  url       String
+  taskId    String   @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([taskId, createdAt])
+}
+
+model TaskTimeEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  minutes   Int
+  note      String?
+  taskId    String   @db.Uuid
+  authorId  String   @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    Profile  @relation("TaskTimeEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
 }
 
 model TaskComment {
@@ -131,4 +195,47 @@ model TaskActivity {
 
   @@index([taskId, createdAt])
   @@index([actorId])
+}
+
+model ProjectTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  workspaceId String   @db.Uuid
+  sourceProjectId String? @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sourceProject Project? @relation(fields: [sourceProjectId], references: [id], onDelete: SetNull)
+  taskTitles  Json
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+model WorkspaceInvite {
+  id          String   @id @default(uuid()) @db.Uuid
+  email       String
+  token       String   @unique
+  status      String   @default("pending")
+  workspaceId String   @db.Uuid
+  invitedById String   @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy   Profile   @relation("WorkspaceInviteSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+model Notification {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  readAt      DateTime?
+  workspaceId String   @db.Uuid
+  recipientId String   @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  recipient   Profile   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([workspaceId, createdAt])
 }

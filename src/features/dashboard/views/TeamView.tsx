@@ -40,9 +40,11 @@ import {
 } from "@/src/components/ui/table";
 
 import { teamMembers, teamSignals } from "@/src/features/dashboard/data";
-import { addWorkspaceMember } from "@/src/features/workspaces/actions";
+import { createWorkspaceInvite } from "@/src/features/workspaces/actions";
 import type {
+  NotificationSummary,
   WorkspaceContext,
+  WorkspaceInviteSummary,
   WorkspaceMemberSummary,
 } from "@/src/features/workspaces/types";
 
@@ -58,6 +60,8 @@ function getInitials(name: string) {
 type TeamViewProps = {
   workspaceContext: WorkspaceContext;
   members: WorkspaceMemberSummary[];
+  invites: WorkspaceInviteSummary[];
+  notifications: NotificationSummary[];
   workspaceSuccess?: string;
   workspaceError?: string;
 };
@@ -65,6 +69,8 @@ type TeamViewProps = {
 export default function TeamView({
   workspaceContext,
   members,
+  invites,
+  notifications,
   workspaceSuccess,
   workspaceError,
 }: TeamViewProps) {
@@ -86,7 +92,7 @@ export default function TeamView({
         </div>
         <div className="neo-hero-actions">
           <Button onClick={showProductionPlaceholder}>
-            <NeoIcon name="message" size={20} /> Message team
+            <NeoIcon name="message" size={20} /> {notifications.filter((item) => !item.readAt).length} alerts
           </Button>
           <Button asChild variant="neutral">
             <Link href="/settings">
@@ -138,14 +144,14 @@ export default function TeamView({
         <div className="neo-grid">
           <Card>
             <CardHeader>
-              <CardTitle>Add member manually</CardTitle>
+              <CardTitle>Email invite</CardTitle>
               <CardDescription>
-                Owners can add users after they have signed in once.
+                Owners can record an email invite and notify registered users.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {activeWorkspace ? (
-                <form action={addWorkspaceMember} className="grid gap-4">
+                <form action={createWorkspaceInvite} className="grid gap-4">
                   <input
                     type="hidden"
                     name="workspaceId"
@@ -159,12 +165,12 @@ export default function TeamView({
                     <Badge>{activeWorkspace.role}</Badge>
                     <p>
                       {canAddMembers
-                        ? "Owners can add any registered KaziFlow user by email."
+                        ? "Registered users also receive an in-app notification."
                         : "Ask an owner to add members to this workspace."}
                     </p>
                   </div>
                   <label className="neo-field-label">
-                    <span>Member email</span>
+                    <span>Invite email</span>
                     <Input
                       name="email"
                       type="email"
@@ -176,7 +182,7 @@ export default function TeamView({
                     <small>The user must have signed in once so their profile exists.</small>
                   </label>
                   <Button type="submit" disabled={!canAddMembers}>
-                    <NeoIcon name="add" size={20} /> Add member
+                    <NeoIcon name="mail" size={20} /> Send invite
                   </Button>
                   {!canAddMembers ? (
                     <p className="text-sm">
@@ -262,6 +268,60 @@ export default function TeamView({
                     </p>
                   </div>
                 </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section className="neo-section">
+        <div className="neo-section-header">
+          <div>
+            <h2 className="neo-section-title">Invites and notifications</h2>
+            <p className="neo-section-subtitle">
+              Durable invite records and in-app notifications for the active workspace.
+            </p>
+          </div>
+        </div>
+        <div className="neo-grid">
+          <Card>
+            <CardHeader>
+              <CardTitle>Email invites</CardTitle>
+              <CardDescription>Pending and historical workspace invites.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {invites.length > 0 ? invites.map((invite) => (
+                <div className="neo-workspace-focus" key={invite.id}>
+                  <div>
+                    <span>{invite.status}</span>
+                    <strong>{invite.email}</strong>
+                    <p>Invited by {invite.invitedBy.fullName || invite.invitedBy.email}</p>
+                  </div>
+                  <Badge>{new Date(invite.createdAt).toLocaleDateString()}</Badge>
+                </div>
+              )) : (
+                <p className="neo-muted-copy">No invites have been recorded yet.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Notifications</CardTitle>
+              <CardDescription>Recent in-app updates for you.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {notifications.length > 0 ? notifications.map((notification) => (
+                <div className="neo-workspace-focus" key={notification.id}>
+                  <div>
+                    <span>{notification.readAt ? "Read" : "Unread"}</span>
+                    <strong>{notification.title}</strong>
+                    <p>{notification.body}</p>
+                  </div>
+                  <Badge>{new Date(notification.createdAt).toLocaleDateString()}</Badge>
+                </div>
+              )) : (
+                <p className="neo-muted-copy">No notifications yet.</p>
               )}
             </CardContent>
           </Card>

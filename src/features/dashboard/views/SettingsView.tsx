@@ -26,16 +26,24 @@ import {
 
 import { useTheme } from "@/src/features/dashboard/theme";
 import { createWorkspace } from "@/src/features/workspaces/actions";
-import type { WorkspaceContext } from "@/src/features/workspaces/types";
+import type {
+  NotificationSummary,
+  WorkspaceContext,
+  WorkspaceTemplateSummary,
+} from "@/src/features/workspaces/types";
 
 type SettingsViewProps = {
   workspaceContext: WorkspaceContext;
+  templates: WorkspaceTemplateSummary[];
+  notifications: NotificationSummary[];
   workspaceSuccess?: string;
   workspaceError?: string;
 };
 
 export default function SettingsView({
   workspaceContext,
+  templates,
+  notifications,
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
@@ -285,6 +293,59 @@ export default function SettingsView({
               </div>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="neo-section">
+        <div className="neo-section-header">
+          <div>
+            <h2 className="neo-section-title">Templates and notifications</h2>
+            <p className="neo-section-subtitle">
+              Project templates saved from project pages and recent account alerts.
+            </p>
+          </div>
+        </div>
+        <div className="neo-grid">
+          <Card>
+            <CardHeader>
+              <CardTitle>Project templates</CardTitle>
+              <CardDescription>Reusable project starting points.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {templates.length > 0 ? templates.map((template) => (
+                <div className="neo-workspace-focus" key={template.id}>
+                  <div>
+                    <span>{template.taskCount} tasks</span>
+                    <strong>{template.name}</strong>
+                    <p>{template.description || "No description."}</p>
+                  </div>
+                  <Badge>{new Date(template.createdAt).toLocaleDateString()}</Badge>
+                </div>
+              )) : (
+                <p className="neo-muted-copy">Save a project as a template from its detail page.</p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Notifications</CardTitle>
+              <CardDescription>Recent updates tied to your profile.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {notifications.length > 0 ? notifications.map((notification) => (
+                <div className="neo-workspace-focus" key={notification.id}>
+                  <div>
+                    <span>{notification.readAt ? "Read" : "Unread"}</span>
+                    <strong>{notification.title}</strong>
+                    <p>{notification.body}</p>
+                  </div>
+                  <Badge>{new Date(notification.createdAt).toLocaleDateString()}</Badge>
+                </div>
+              )) : (
+                <p className="neo-muted-copy">No notifications yet.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
     </>

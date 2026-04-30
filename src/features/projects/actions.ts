@@ -72,6 +72,36 @@ const taskCommentSchema = z
   .trim()
   .min(1, "Comment cannot be empty.")
   .max(1200, "Comment must be 1,200 characters or fewer.");
+const labelNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Label name is required.")
+  .max(32, "Label name must be 32 characters or fewer.");
+const labelColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Choose a valid label color.");
+const attachmentNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Attachment name is required.")
+  .max(120, "Attachment name must be 120 characters or fewer.");
+const attachmentUrlSchema = z
+  .string()
+  .trim()
+  .url("Enter a valid attachment URL.")
+  .max(2000, "Attachment URL is too long.");
+const timeMinutesSchema = z.coerce
+  .number()
+  .int()
+  .min(1, "Track at least one minute.")
+  .max(1440, "Track 24 hours or less at a time.");
+const timeNoteSchema = z.string().trim().max(240, "Time note is too long.");
+const templateNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Template name must be at least 2 characters.")
+  .max(100, "Template name must be 100 characters or fewer.");
 const assigneeFilterSchema = z
   .string()
   .trim()
@@ -295,6 +325,26 @@ async function validateWorkspaceAssignee(
   return membership?.profileId ?? null;
 }
 
+async function notifyTaskAssignee(input: {
+  workspaceId: string;
+  assigneeId: string | null;
+  title: string;
+  body: string;
+}) {
+  if (!input.assigneeId) {
+    return;
+  }
+
+  await prisma.notification.create({
+    data: {
+      workspaceId: input.workspaceId,
+      recipientId: input.assigneeId,
+      title: input.title,
+      body: input.body,
+    },
+  });
+}
+
 function formatTaskDate(value: Date | null) {
   if (!value) {
     return "no due date";
@@ -480,6 +530,18 @@ export async function getProjectDetails(
             orderBy: { createdAt: "desc" },
             take: PROJECT_TASK_ACTIVITY_LIMIT,
           },
+          attachments: {
+            orderBy: { createdAt: "desc" },
+            take: 4,
+          },
+          labelAssignments: {
+            include: { label: true },
+            orderBy: { createdAt: "asc" },
+          },
+          timeEntries: {
+            include: { author: true },
+            orderBy: { createdAt: "desc" },
+          },
           _count: {
             select: { comments: true },
           },
@@ -521,6 +583,10 @@ export async function getProjectDetails(
       fullName: member.profile.fullName,
       avatarUrl: member.profile.avatarUrl,
     })),
+    labels: await prisma.taskLabel.findMany({
+      where: { workspaceId: project.workspace.id },
+      orderBy: { name: "asc" },
+    }),
     tasks: project.tasks.map((task) => ({
       id: task.id,
       title: task.title,
@@ -538,6 +604,29 @@ export async function getProjectDetails(
           }
         : null,
       commentCount: task._count.comments,
+      totalMinutes: task.timeEntries.reduce((total, entry) => total + entry.minutes, 0),
+      attachments: task.attachments.map((attachment) => ({
+        id: attachment.id,
+        name: attachment.name,
+        url: attachment.url,
+        createdAt: attachment.createdAt.toISOString(),
+      })),
+      labels: task.labelAssignments.map((assignment) => ({
+        id: assignment.label.id,
+        name: assignment.label.name,
+        color: assignment.label.color,
+      })),
+      timeEntries: task.timeEntries.map((entry) => ({
+        id: entry.id,
+        minutes: entry.minutes,
+        note: entry.note,
+        createdAt: entry.createdAt.toISOString(),
+        author: {
+          id: entry.author.id,
+          email: entry.author.email,
+          fullName: entry.author.fullName,
+        },
+      })),
       comments: task.comments.map((comment) => ({
         id: comment.id,
         content: comment.content,
@@ -792,6 +881,17 @@ export async function createTask(formData: FormData) {
         actorId: projectMembership.user.id,
       },
     });
+
+    if (validAssigneeId) {
+      await tx.notification.create({
+        data: {
+          workspaceId: projectMembership.project.workspaceId,
+          recipientId: validAssigneeId,
+          title: "New task assigned",
+          body: `${projectMembership.user.fullName || projectMembership.user.email} assigned "${task.title}" to you.`,
+        },
+      });
+    }
   });
 
   revalidatePath("/", "layout");
@@ -892,6 +992,17 @@ export async function updateTask(formData: FormData) {
       },
     });
 
+    if (validAssigneeId && existingTask.assigneeId !== validAssigneeId) {
+      await tx.notification.create({
+        data: {
+          workspaceId: projectMembership.project.workspaceId,
+          recipientId: validAssigneeId,
+          title: "Task assigned to you",
+          body: `"${updatedTask.title}" was assigned to you.`,
+        },
+      });
+    }
+
     return updatedTask;
   });
 
@@ -974,4 +1085,365 @@ export async function addTaskComment(formData: FormData) {
 
   revalidatePath("/", "layout");
   projectTaskRedirect(projectId.data, "success", "Comment added.", filters);
+}
+
+export async function moveTaskStatus(input: {
+  projectId: string;
+  taskId: string;
+  status: string;
+}) {
+  const projectId = projectIdSchema.safeParse(input.projectId);
+  const taskId = taskIdSchema.safeParse(input.taskId);
+  const status = taskStatusSchema.safeParse(input.status);
+
+  if (!projectId.success || !taskId.success || !status.success) {
+    return { ok: false, message: "Choose a valid task and status." };
+  }
+
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership) {
+    return { ok: false, message: "Project not found in your workspace access." };
+  }
+
+  const task = await prisma.task.findFirst({
+    where: {
+      id: taskId.data,
+      projectId: projectMembership.project.id,
+    },
+    select: { id: true, title: true, status: true },
+  });
+
+  if (!task) {
+    return { ok: false, message: "Task not found in this project." };
+  }
+
+  if (task.status === status.data) {
+    return { ok: true, message: "Task already in that lane." };
+  }
+
+  await prisma.$transaction([
+    prisma.task.update({
+      where: { id: task.id },
+      data: { status: status.data },
+    }),
+    prisma.taskActivity.create({
+      data: {
+        action: "TASK_UPDATED",
+        summary: `Moved "${task.title}" from ${formatTaskEnum(task.status)} to ${formatTaskEnum(status.data)}.`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    }),
+  ]);
+
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Task moved." };
+}
+
+export async function createTaskLabel(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const name = labelNameSchema.safeParse(getField(formData, "name"));
+  const color = labelColorSchema.safeParse(getField(formData, "color") || "#ffd54b");
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before adding labels.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership) {
+    projectRedirect("error", "Project not found in your workspace access.");
+  }
+
+  if (!name.success || !color.success) {
+    projectTaskRedirect(projectId.data, "error", "Enter a valid label name and color.", filters);
+  }
+
+  await prisma.taskLabel.upsert({
+    where: {
+      workspaceId_name: {
+        workspaceId: projectMembership.project.workspaceId,
+        name: name.data,
+      },
+    },
+    create: {
+      workspaceId: projectMembership.project.workspaceId,
+      name: name.data,
+      color: color.data,
+    },
+    update: { color: color.data },
+  });
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Label saved.", filters);
+}
+
+export async function assignTaskLabel(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+  const labelId = z.string().uuid().safeParse(getField(formData, "labelId"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before updating labels.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership || !taskId.success || !labelId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose a valid task and label.", filters);
+  }
+
+  const label = await prisma.taskLabel.findFirst({
+    where: {
+      id: labelId.data,
+      workspaceId: projectMembership.project.workspaceId,
+    },
+  });
+
+  const task = await prisma.task.findFirst({
+    where: {
+      id: taskId.data,
+      projectId: projectMembership.project.id,
+    },
+    select: { id: true, title: true },
+  });
+
+  if (!label || !task) {
+    projectTaskRedirect(projectId.data, "error", "Task or label not found.", filters);
+  }
+
+  await prisma.$transaction([
+    prisma.taskLabelAssignment.upsert({
+      where: {
+        taskId_labelId: {
+          taskId: task.id,
+          labelId: label.id,
+        },
+      },
+      create: {
+        taskId: task.id,
+        labelId: label.id,
+      },
+      update: {},
+    }),
+    prisma.taskActivity.create({
+      data: {
+        action: "LABEL_UPDATED",
+        summary: `Added label "${label.name}" to "${task.title}".`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    }),
+  ]);
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Label added to task.", filters);
+}
+
+export async function addTaskAttachment(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+  const name = attachmentNameSchema.safeParse(getField(formData, "name"));
+  const url = attachmentUrlSchema.safeParse(getField(formData, "url"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before adding attachments.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership || !taskId.success || !name.success || !url.success) {
+    projectTaskRedirect(projectId.data, "error", "Enter a valid task attachment.", filters);
+  }
+
+  const task = await prisma.task.findFirst({
+    where: { id: taskId.data, projectId: projectMembership.project.id },
+    select: { id: true, title: true },
+  });
+
+  if (!task) {
+    projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  await prisma.$transaction([
+    prisma.taskAttachment.create({
+      data: {
+        name: name.data,
+        url: url.data,
+        taskId: task.id,
+      },
+    }),
+    prisma.taskActivity.create({
+      data: {
+        action: "ATTACHMENT_ADDED",
+        summary: `Added attachment "${name.data}" to "${task.title}".`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    }),
+  ]);
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Attachment added.", filters);
+}
+
+export async function addTaskTimeEntry(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+  const minutes = timeMinutesSchema.safeParse(getField(formData, "minutes"));
+  const note = timeNoteSchema.safeParse(getField(formData, "note"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before tracking time.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership || !taskId.success || !minutes.success || !note.success) {
+    projectTaskRedirect(projectId.data, "error", "Enter a valid time entry.", filters);
+  }
+
+  const task = await prisma.task.findFirst({
+    where: { id: taskId.data, projectId: projectMembership.project.id },
+    select: { id: true, title: true },
+  });
+
+  if (!task) {
+    projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  await prisma.$transaction([
+    prisma.taskTimeEntry.create({
+      data: {
+        minutes: minutes.data,
+        note: note.data || null,
+        taskId: task.id,
+        authorId: projectMembership.user.id,
+      },
+    }),
+    prisma.taskActivity.create({
+      data: {
+        action: "TIME_TRACKED",
+        summary: `Tracked ${minutes.data} minutes on "${task.title}".`,
+        taskId: task.id,
+        actorId: projectMembership.user.id,
+      },
+    }),
+  ]);
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Time tracked.", filters);
+}
+
+export async function createProjectTemplate(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const name = templateNameSchema.safeParse(getField(formData, "name"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before creating templates.");
+  }
+
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership || !name.success) {
+    projectTaskRedirect(projectId.data, "error", "Enter a valid template name.");
+  }
+
+  const taskTitles = await prisma.task.findMany({
+    where: { projectId: projectMembership.project.id },
+    orderBy: { createdAt: "asc" },
+    select: { title: true },
+  });
+
+  await prisma.projectTemplate.create({
+    data: {
+      name: name.data,
+      description: `Template created from ${projectMembership.project.title}.`,
+      workspaceId: projectMembership.project.workspaceId,
+      sourceProjectId: projectMembership.project.id,
+      taskTitles: taskTitles.map((task) => task.title),
+    },
+  });
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Project template saved.");
+}
+
+export async function summarizeTaskWithAi(formData: FormData) {
+  const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
+  const taskId = taskIdSchema.safeParse(getField(formData, "taskId"));
+
+  if (!projectId.success) {
+    projectRedirect("error", "Choose a valid project before summarizing.");
+  }
+
+  const filters = getFiltersFromFormData(formData);
+  const projectMembership = await requireProjectMembership(projectId.data);
+
+  if (!projectMembership || !taskId.success) {
+    projectTaskRedirect(projectId.data, "error", "Choose a valid task to summarize.", filters);
+  }
+
+  const task = await prisma.task.findFirst({
+    where: { id: taskId.data, projectId: projectMembership.project.id },
+    include: {
+      assignee: true,
+      comments: {
+        include: { author: true },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      },
+      activities: {
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      },
+    },
+  });
+
+  if (!task) {
+    projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  let summary = `${task.title}: ${task.description || "No description."} Status ${formatTaskEnum(task.status)}, priority ${formatTaskEnum(task.priority)}.`;
+
+  if (process.env.OPENAI_API_KEY) {
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_TASK_SUMMARY_MODEL || "gpt-5.2",
+        input: [
+          {
+            role: "user",
+            content: `Summarize this task for a project manager in 3 concise bullets. Include blockers and next action if inferable.\n\nTitle: ${task.title}\nDescription: ${task.description || "None"}\nStatus: ${task.status}\nPriority: ${task.priority}\nAssignee: ${formatAssigneeName(task.assignee)}\nComments: ${task.comments.map((comment) => `${comment.author.fullName || comment.author.email}: ${comment.content}`).join("\n")}\nRecent activity: ${task.activities.map((activity) => activity.summary).join("\n")}`,
+          },
+        ],
+      }),
+    });
+
+    if (response.ok) {
+      const data = await response.json() as { output_text?: string };
+      summary = data.output_text?.slice(0, 1200) || summary;
+    }
+  }
+
+  await prisma.taskActivity.create({
+    data: {
+      action: "SUMMARY_GENERATED",
+      summary,
+      taskId: task.id,
+      actorId: projectMembership.user.id,
+    },
+  });
+
+  revalidatePath("/", "layout");
+  projectTaskRedirect(projectId.data, "success", "Task summary generated.", filters);
 }

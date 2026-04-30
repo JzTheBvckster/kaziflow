@@ -443,7 +443,7 @@
 }
 
 .neo-task-meta {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
 }
 
@@ -582,6 +582,103 @@
 
 .neo-task-controls {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+.neo-kanban-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(14rem, 1fr));
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.neo-kanban-lane,
+.neo-kanban-card,
+.neo-resource-panel,
+.neo-calendar-item {
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 0.85rem;
+}
+
+.neo-kanban-lane {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 12rem;
+}
+
+.neo-kanban-lane-header,
+.neo-calendar-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.neo-kanban-lane h3,
+.neo-resource-panel h4 {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.neo-kanban-card {
+  display: grid;
+  gap: 0.45rem;
+  cursor: grab;
+  background: var(--background);
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.neo-kanban-card strong,
+.neo-calendar-item strong {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  line-height: 1.2;
+}
+
+.neo-kanban-card span,
+.neo-calendar-item p {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.neo-calendar-list,
+.neo-resource-grid,
+.neo-resource-list,
+.neo-tool-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.neo-resource-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.neo-resource-panel {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  background: var(--background);
+}
+
+.neo-resource-list a,
+.neo-resource-list span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.neo-tool-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   align-items: end;
 }
 
@@ -909,7 +1006,8 @@
 
   .neo-project-overview,
   .neo-task-controls,
-  .neo-task-support-grid {
+  .neo-task-support-grid,
+  .neo-resource-grid {
     grid-template-columns: 1fr;
   }
 
@@ -990,5 +1088,27 @@
 
   .neo-stat-value {
     font-size: 2rem;
+  }
+}
+
+@media print {
+  .neo-sidebar,
+  .neo-topbar,
+  .neo-footer,
+  button {
+    display: none !important;
+  }
+
+  .neo-shell,
+  .neo-board,
+  .neo-page {
+    display: block;
+    padding: 0;
+  }
+
+  .neo-hero,
+  .neo-task-card {
+    box-shadow: none;
+    break-inside: avoid;
   }
 }

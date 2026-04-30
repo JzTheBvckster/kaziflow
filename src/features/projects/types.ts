@@ -52,6 +52,7 @@ export type ProjectTaskSummary = {
   dueDate: string | null;
   updatedAt: string;
   commentCount: number;
+  totalMinutes: number;
   assignee: {
     id: string;
     email: string;
@@ -60,6 +61,34 @@ export type ProjectTaskSummary = {
   } | null;
   comments: ProjectTaskComment[];
   activities: ProjectTaskActivity[];
+  attachments: ProjectTaskAttachment[];
+  labels: ProjectTaskLabel[];
+  timeEntries: ProjectTaskTimeEntry[];
+};
+
+export type ProjectTaskLabel = {
+  id: string;
+  name: string;
+  color: string;
+};
+
+export type ProjectTaskAttachment = {
+  id: string;
+  name: string;
+  url: string;
+  createdAt: string;
+};
+
+export type ProjectTaskTimeEntry = {
+  id: string;
+  minutes: number;
+  note: string | null;
+  createdAt: string;
+  author: {
+    id: string;
+    email: string;
+    fullName: string | null;
+  };
 };
 
 export type ProjectTaskComment = {
@@ -77,7 +106,11 @@ export type ProjectTaskComment = {
 export type ProjectTaskActivityAction =
   | "TASK_CREATED"
   | "TASK_UPDATED"
-  | "COMMENT_ADDED";
+  | "COMMENT_ADDED"
+  | "ATTACHMENT_ADDED"
+  | "LABEL_UPDATED"
+  | "TIME_TRACKED"
+  | "SUMMARY_GENERATED";
 
 export type ProjectTaskActivity = {
   id: string;
@@ -118,6 +151,7 @@ export type ProjectDetails = ProjectSummary & {
     slug: string;
   };
   members: ProjectMemberOption[];
+  labels: ProjectTaskLabel[];
   tasks: ProjectTaskSummary[];
   recentActivity: ProjectTaskActivity[];
 };

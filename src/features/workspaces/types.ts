@@ -18,6 +18,33 @@ export type WorkspaceMemberSummary = {
   };
 };
 
+export type WorkspaceInviteSummary = {
+  id: string;
+  email: string;
+  status: string;
+  createdAt: string;
+  invitedBy: {
+    email: string;
+    fullName: string | null;
+  };
+};
+
+export type NotificationSummary = {
+  id: string;
+  title: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type WorkspaceTemplateSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  taskCount: number;
+  createdAt: string;
+};
+
 export type WorkspaceContext = {
   activeWorkspace: WorkspaceSummary | null;
   workspaces: WorkspaceSummary[];
