@@ -5,14 +5,15 @@ import {
 } from "@/src/features/workspaces/actions";
 
 type TeamPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     workspaceSuccess?: string;
     workspaceError?: string;
-  };
+  }>;
 };
 
 export default async function TeamPage({ searchParams }: TeamPageProps) {
-  const [workspaceContext, members] = await Promise.all([
+  const [query, workspaceContext, members] = await Promise.all([
+    searchParams,
     getWorkspaceContext(),
     getActiveWorkspaceMembers(),
   ]);
@@ -21,8 +22,12 @@ export default async function TeamPage({ searchParams }: TeamPageProps) {
     <TeamView
       workspaceContext={workspaceContext}
       members={members}
-      workspaceSuccess={searchParams?.workspaceSuccess}
-      workspaceError={searchParams?.workspaceError}
+      workspaceSuccess={normalizeFeedback(query?.workspaceSuccess)}
+      workspaceError={normalizeFeedback(query?.workspaceError)}
     />
   );
+}
+
+function normalizeFeedback(value?: string) {
+  return value?.slice(0, 180);
 }

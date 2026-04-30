@@ -82,7 +82,7 @@ function toAuthenticatedUser(user: User): AuthenticatedUser | null {
 }
 
 async function requireUser() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -175,7 +175,7 @@ export async function getWorkspaceContext(): Promise<WorkspaceContext> {
   });
 
   const workspaces = memberships.map(summarizeWorkspace);
-  const activeWorkspaceId = cookies().get(ACTIVE_WORKSPACE_COOKIE)?.value;
+  const activeWorkspaceId = (await cookies()).get(ACTIVE_WORKSPACE_COOKIE)?.value;
   const activeWorkspace =
     workspaces.find((workspace) => workspace.id === activeWorkspaceId) ??
     workspaces[0] ??
@@ -251,7 +251,7 @@ export async function createWorkspace(formData: FormData) {
     return createdWorkspace;
   });
 
-  cookies().set(ACTIVE_WORKSPACE_COOKIE, workspace.id, getCookieOptions());
+  (await cookies()).set(ACTIVE_WORKSPACE_COOKIE, workspace.id, getCookieOptions());
   revalidatePath("/", "layout");
   workspaceRedirect("/settings", "success", `${workspace.name} is ready.`);
 }
@@ -277,7 +277,7 @@ export async function switchActiveWorkspace(workspaceId: string) {
     return { ok: false, message: "You do not have access to that workspace." };
   }
 
-  cookies().set(ACTIVE_WORKSPACE_COOKIE, parsedWorkspaceId.data, getCookieOptions());
+  (await cookies()).set(ACTIVE_WORKSPACE_COOKIE, parsedWorkspaceId.data, getCookieOptions());
   revalidatePath("/", "layout");
   return { ok: true, message: "Workspace switched." };
 }

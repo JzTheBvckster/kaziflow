@@ -49,7 +49,7 @@ export async function registerUser(formData: FormData) {
     authRedirect('/register', 'Enter your name, email, and password')
   }
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -109,7 +109,7 @@ export async function loginUser(formData: FormData) {
     authRedirect('/login', 'Enter your email and password')
   }
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -135,7 +135,7 @@ export async function loginUser(formData: FormData) {
 }
 
 export async function logoutUser() {
-  const supabase = createClient()
+  const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/login?message=You have been logged out')
 }

@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const redirectTo = `${origin}/auth/callback?next=/`
 
   try {
-    const supabase = createClient()
+    const supabase = await createClient()
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'github',
       options: {

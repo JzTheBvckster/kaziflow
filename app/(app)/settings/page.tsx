@@ -2,20 +2,27 @@ import SettingsView from "@/src/features/dashboard/views/SettingsView";
 import { getWorkspaceContext } from "@/src/features/workspaces/actions";
 
 type SettingsPageProps = {
-  searchParams?: {
+  searchParams?: Promise<{
     workspaceSuccess?: string;
     workspaceError?: string;
-  };
+  }>;
 };
 
 export default async function SettingsPage({ searchParams }: SettingsPageProps) {
-  const workspaceContext = await getWorkspaceContext();
+  const [query, workspaceContext] = await Promise.all([
+    searchParams,
+    getWorkspaceContext(),
+  ]);
 
   return (
     <SettingsView
       workspaceContext={workspaceContext}
-      workspaceSuccess={searchParams?.workspaceSuccess}
-      workspaceError={searchParams?.workspaceError}
+      workspaceSuccess={normalizeFeedback(query?.workspaceSuccess)}
+      workspaceError={normalizeFeedback(query?.workspaceError)}
     />
   );
+}
+
+function normalizeFeedback(value?: string) {
+  return value?.slice(0, 180);
 }

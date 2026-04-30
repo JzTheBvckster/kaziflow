@@ -388,6 +388,12 @@
   margin-top: 0.15rem;
 }
 
+.neo-project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .neo-active-row {
   outline: 3px solid var(--border);
   outline-offset: -3px;

@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   await supabase.auth.signOut()
 
   return loginRedirect(request, 'You have been logged out')
