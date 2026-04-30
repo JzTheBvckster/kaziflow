@@ -121,20 +121,20 @@ export default function ProjectDetailsView({
               <NeoIcon name="leftArrow" size={20} /> Back
             </Link>
           </Button>
-          {project.canManageTasks ? (
+          {project.canCreateTasks ? (
             <>
               <CreateTaskDialog project={project} />
-              <Button asChild variant="neutral">
-                <Link href={`/projects/${project.id}/report`}>
-                  <NeoIcon name="download" size={18} /> PDF report
-                </Link>
-              </Button>
             </>
           ) : (
             <Button type="button" variant="neutral" disabled>
               Read only
             </Button>
           )}
+          <Button asChild variant="neutral">
+            <Link href={`/projects/${project.id}/report`}>
+              <NeoIcon name="download" size={18} /> PDF report
+            </Link>
+          </Button>
         </div>
       </section>
 
@@ -186,11 +186,13 @@ export default function ProjectDetailsView({
               <DetailBlock label="Workspace" value={project.workspace.name} detail={`/${project.workspace.slug}`} />
               <DetailBlock
                 label="Access"
-                value={project.canManageProject ? "Owner controls" : "Member task access"}
+                value={project.canManageProject ? "Project admin" : project.canCreateTasks ? "Task access" : "Read only"}
                 detail={
                   project.canManageProject
                     ? "You can edit or archive this project from the project list."
-                    : "You can manage tasks in this project."
+                    : project.canCreateTasks
+                      ? "You can create tasks and update eligible work in this project."
+                      : "You can view this project."
                 }
               />
               <DetailBlock
@@ -262,6 +264,7 @@ export default function ProjectDetailsView({
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
+              {project.canManageLabels ? (
               <form action={createTaskLabel} className="neo-tool-form">
                 <input type="hidden" name="projectId" value={project.id} />
                 <TaskFilterHiddenInputs filters={project.taskFilters} />
@@ -277,6 +280,8 @@ export default function ProjectDetailsView({
                   <NeoIcon name="add" size={18} /> Save label
                 </Button>
               </form>
+              ) : null}
+              {project.canCreateTemplates ? (
               <form action={createProjectTemplate} className="neo-tool-form">
                 <input type="hidden" name="projectId" value={project.id} />
                 <label className="neo-field-label">
@@ -287,6 +292,10 @@ export default function ProjectDetailsView({
                   <NeoIcon name="bookmark" size={18} /> Save template
                 </Button>
               </form>
+              ) : null}
+              {!project.canManageLabels && !project.canCreateTemplates ? (
+                <p className="neo-muted-copy">Project tools are available to owners, admins, and managers.</p>
+              ) : null}
             </CardContent>
           </Card>
         </div>
@@ -338,7 +347,7 @@ export default function ProjectDetailsView({
                       : "Create the first task for this project."}
                   </p>
                 </div>
-                {project.canManageTasks ? <CreateTaskDialog project={project} /> : null}
+                {project.canCreateTasks ? <CreateTaskDialog project={project} /> : null}
               </div>
             </CardContent>
           </Card>
@@ -453,10 +462,10 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
               {laneTasks.length > 0 ? (
                 laneTasks.map((task) => (
                   <article
-                    draggable={project.canManageTasks}
+                    draggable={task.canUpdate}
                     className="neo-kanban-card"
                     key={task.id}
-                    onDragStart={() => setDraggedTaskId(task.id)}
+                    onDragStart={() => task.canUpdate && setDraggedTaskId(task.id)}
                   >
                     <strong>{task.title}</strong>
                     <span>{task.assignee?.fullName || task.assignee?.email || "Unassigned"}</span>
@@ -527,6 +536,10 @@ function TaskCard({
   project: ProjectDetails;
   task: ProjectTaskSummary;
 }) {
+  const canEditTaskFields = task.canUpdate;
+  const canEditAssignee = project.canAssignTasks;
+  const canSubmitTaskUpdate = canEditTaskFields || canEditAssignee;
+
   return (
     <article className="neo-task-card">
       <div className="neo-task-card-main">
@@ -578,17 +591,19 @@ function TaskCard({
 
       <TaskResourcePanel project={project} task={task} />
 
-      {project.canManageTasks ? (
+      {canSubmitTaskUpdate ? (
         <form action={updateTask} className="neo-task-controls">
           <input type="hidden" name="projectId" value={project.id} />
           <input type="hidden" name="taskId" value={task.id} />
           <TaskFilterHiddenInputs filters={project.taskFilters} />
           <label className="neo-field-label">
             <span>Status</span>
+            {!canEditTaskFields ? <input type="hidden" name="status" value={task.status} /> : null}
             <select
               className="neo-native-select"
               name="status"
               defaultValue={task.status}
+              disabled={!canEditTaskFields}
             >
               {taskStatusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -599,10 +614,12 @@ function TaskCard({
           </label>
           <label className="neo-field-label">
             <span>Priority</span>
+            {!canEditTaskFields ? <input type="hidden" name="priority" value={task.priority} /> : null}
             <select
               className="neo-native-select"
               name="priority"
               defaultValue={task.priority}
+              disabled={!canEditTaskFields}
             >
               {taskPriorityOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -611,24 +628,32 @@ function TaskCard({
               ))}
             </select>
           </label>
-          <label className="neo-field-label">
-            <span>Assignee</span>
-            <select
-              className="neo-native-select"
-              name="assigneeId"
-              defaultValue={task.assignee?.id || noAssigneeValue}
-            >
-              <option value={noAssigneeValue}>Unassigned</option>
-              {project.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.fullName || member.email}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canEditAssignee ? (
+            <label className="neo-field-label">
+              <span>Assignee</span>
+              <select
+                className="neo-native-select"
+                name="assigneeId"
+                defaultValue={task.assignee?.id || noAssigneeValue}
+              >
+                <option value={noAssigneeValue}>Unassigned</option>
+                {project.members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.fullName || member.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <input type="hidden" name="assigneeId" value={task.assignee?.id || noAssigneeValue} />
+          )}
           <label className="neo-field-label">
             <span>Due date</span>
-            <DatePickerField name="dueDate" defaultValue={toDateInputValue(task.dueDate)} />
+            <DatePickerField
+              name="dueDate"
+              defaultValue={toDateInputValue(task.dueDate)}
+              disabled={!canEditTaskFields}
+            />
           </label>
           <Button type="submit">
             <NeoIcon name="check" size={18} /> Save
@@ -683,17 +708,21 @@ function TaskFields({ project }: { project: ProjectDetails }) {
             ))}
           </select>
         </label>
-        <label className="neo-field-label">
-          <span>Assignee</span>
-          <select className="neo-native-select" name="assigneeId" defaultValue={noAssigneeValue}>
-            <option value={noAssigneeValue}>Unassigned</option>
-            {project.members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.fullName || member.email}
-              </option>
-            ))}
-          </select>
-        </label>
+        {project.canAssignTasks ? (
+          <label className="neo-field-label">
+            <span>Assignee</span>
+            <select className="neo-native-select" name="assigneeId" defaultValue={noAssigneeValue}>
+              <option value={noAssigneeValue}>Unassigned</option>
+              {project.members.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.fullName || member.email}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="assigneeId" value={noAssigneeValue} />
+        )}
         <label className="neo-field-label">
           <span>Due date</span>
           <DatePickerField name="dueDate" />
@@ -725,7 +754,7 @@ function TaskResourcePanel({
         ) : (
           <p className="neo-muted-copy">No attachments yet.</p>
         )}
-        {project.canManageTasks ? (
+        {task.canUpdate ? (
           <form action={addTaskAttachment} className="neo-tool-form">
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="taskId" value={task.id} />
@@ -741,8 +770,9 @@ function TaskResourcePanel({
 
       <div className="neo-resource-panel">
         <h4>Labels and time</h4>
-        {project.canManageTasks ? (
+        {project.canManageLabels || task.canUpdate ? (
           <div className="grid gap-3">
+            {project.canManageLabels ? (
             <form action={assignTaskLabel} className="neo-tool-form">
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="taskId" value={task.id} />
@@ -759,6 +789,8 @@ function TaskResourcePanel({
                 <NeoIcon name="bookmark" size={18} /> Add label
               </Button>
             </form>
+            ) : null}
+            {task.canUpdate ? (
             <form action={addTaskTimeEntry} className="neo-tool-form">
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="taskId" value={task.id} />
@@ -769,6 +801,7 @@ function TaskResourcePanel({
                 <NeoIcon name="time" size={18} /> Track
               </Button>
             </form>
+            ) : null}
           </div>
         ) : null}
         {task.timeEntries.length > 0 ? (
@@ -789,7 +822,7 @@ function TaskResourcePanel({
         <p className="neo-muted-copy">
           Generates a short manager-ready summary from task details, comments, and activity.
         </p>
-        {project.canManageTasks ? (
+        {task.canUpdate ? (
           <form action={summarizeTaskWithAi}>
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="taskId" value={task.id} />
@@ -832,7 +865,7 @@ function TaskComments({
       ) : (
         <p className="neo-muted-copy">No comments yet.</p>
       )}
-      {project.canManageTasks ? (
+      {project.canComment ? (
         <form action={addTaskComment} className="neo-comment-form">
           <input type="hidden" name="projectId" value={project.id} />
           <input type="hidden" name="taskId" value={task.id} />
@@ -895,9 +928,11 @@ function ActivityLog({
 function DatePickerField({
   name,
   defaultValue = "",
+  disabled = false,
 }: {
   name: string;
   defaultValue?: string;
+  disabled?: boolean;
 }) {
   const pickerId = useId();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
@@ -914,6 +949,7 @@ function DatePickerField({
           type="button"
           variant="neutral"
           className="neo-date-trigger"
+          disabled={disabled}
         >
           <NeoIcon name="time" size={18} />
           {selectedDate ? formatDate(selectedDate.toISOString()) : "No due date"}
@@ -931,6 +967,7 @@ function DatePickerField({
           variant="neutral"
           className="neo-date-clear"
           onClick={() => setSelectedDate(undefined)}
+          disabled={disabled}
         >
           Clear date
         </Button>

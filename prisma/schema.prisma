@@ -34,6 +34,7 @@ enum TaskActivityAction {
 enum ThemeMode {
   light
   dark
+  system
 }
 
 enum ThemePalette {
@@ -216,6 +217,7 @@ model WorkspaceInvite {
   email       String
   token       String   @unique
   status      String   @default("pending")
+  role        String   @default("member")
   workspaceId String   @db.Uuid
   invitedById String   @db.Uuid
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

@@ -1,0 +1,1 @@
+ALTER TYPE "ThemeMode" ADD VALUE IF NOT EXISTS 'system';

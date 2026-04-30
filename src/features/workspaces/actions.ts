@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { prisma } from "@/src/lib/prisma";
 import { createClient } from "@/src/lib/supabase/server";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type {
   NotificationSummary,
   WorkspaceContext,
@@ -22,6 +23,7 @@ import type {
 const ACTIVE_WORKSPACE_COOKIE = "kaziflow_active_workspace";
 const WORKSPACE_OWNER_ROLE = "owner";
 const WORKSPACE_MEMBER_ROLE = "member";
+const assignableWorkspaceRoleSchema = z.enum(["admin", "manager", "member", "viewer"]);
 
 const workspaceNameSchema = z
   .string()
@@ -279,6 +281,7 @@ export async function getActiveWorkspaceInvites(): Promise<WorkspaceInviteSummar
     id: invite.id,
     email: invite.email,
     status: invite.status,
+    role: invite.role,
     createdAt: invite.createdAt.toISOString(),
     invitedBy: {
       email: invite.invitedBy.email,
@@ -301,7 +304,18 @@ export async function getActiveWorkspaceNotifications(): Promise<NotificationSum
           name: true,
         },
       },
-      invite: {
+    },
+    orderBy: { createdAt: "desc" },
+    take: 40,
+  });
+
+  const inviteIds = notifications
+    .map((notification) => notification.inviteId)
+    .filter((inviteId): inviteId is string => Boolean(inviteId));
+  const inviteMap = new Map(
+    (
+      await prisma.workspaceInvite.findMany({
+        where: { id: { in: inviteIds } },
         include: {
           invitedBy: {
             select: {
@@ -310,11 +324,9 @@ export async function getActiveWorkspaceNotifications(): Promise<NotificationSum
             },
           },
         },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 40,
-  });
+      })
+    ).map((invite) => [invite.id, invite]),
+  );
 
   return notifications.map((notification) => ({
     id: notification.id,
@@ -326,14 +338,15 @@ export async function getActiveWorkspaceNotifications(): Promise<NotificationSum
       id: notification.workspace.id,
       name: notification.workspace.name,
     },
-    invite: notification.invite
+    invite: notification.inviteId && inviteMap.has(notification.inviteId)
       ? {
-          id: notification.invite.id,
-          email: notification.invite.email,
-          status: notification.invite.status,
+          id: inviteMap.get(notification.inviteId)!.id,
+          email: inviteMap.get(notification.inviteId)!.email,
+          status: inviteMap.get(notification.inviteId)!.status,
+          role: inviteMap.get(notification.inviteId)!.role,
           invitedBy: {
-            email: notification.invite.invitedBy.email,
-            fullName: notification.invite.invitedBy.fullName,
+            email: inviteMap.get(notification.inviteId)!.invitedBy.email,
+            fullName: inviteMap.get(notification.inviteId)!.invitedBy.fullName,
           },
         }
       : null,
@@ -489,7 +502,7 @@ export async function getWorkspaceInviteCandidates(): Promise<WorkspaceInviteCan
     },
   });
 
-  if (!membership || membership.role !== WORKSPACE_OWNER_ROLE) {
+  if (!membership || !canWorkspace(membership.role, "inviteMembers")) {
     return [];
   }
 
@@ -574,9 +587,10 @@ export async function addWorkspaceMember(formData: FormData) {
   const user = await requireUser();
   const workspaceId = workspaceIdSchema.safeParse(getField(formData, "workspaceId"));
   const email = memberEmailSchema.safeParse(getField(formData, "email"));
+  const role = assignableWorkspaceRoleSchema.safeParse(getField(formData, "role") || WORKSPACE_MEMBER_ROLE);
 
-  if (!workspaceId.success || !email.success) {
-    workspaceRedirect("/team", "error", "Enter a valid workspace and member email.");
+  if (!workspaceId.success || !email.success || !role.success) {
+    workspaceRedirect("/team", "error", "Enter a valid workspace, member email, and role.");
   }
 
   const ownerMembership = await prisma.workspaceMember.findUnique({
@@ -589,8 +603,8 @@ export async function addWorkspaceMember(formData: FormData) {
     include: { workspace: true },
   });
 
-  if (!ownerMembership || ownerMembership.role !== WORKSPACE_OWNER_ROLE) {
-    workspaceRedirect("/team", "error", "Only workspace owners can add members.");
+  if (!ownerMembership || !canWorkspace(ownerMembership.role, "inviteMembers")) {
+    workspaceRedirect("/team", "error", "Only workspace owners and admins can add members.");
   }
 
   const profile = await prisma.profile.findFirst({
@@ -629,7 +643,7 @@ export async function addWorkspaceMember(formData: FormData) {
 
   await prisma.workspaceMember.create({
     data: {
-      role: WORKSPACE_MEMBER_ROLE,
+      role: role.data,
       profileId: profile.id,
       workspaceId: workspaceId.data,
     },
@@ -647,9 +661,10 @@ export async function createWorkspaceInvite(formData: FormData) {
   const user = await requireUser();
   const workspaceId = workspaceIdSchema.safeParse(getField(formData, "workspaceId"));
   const email = inviteEmailSchema.safeParse(getField(formData, "email"));
+  const role = assignableWorkspaceRoleSchema.safeParse(getField(formData, "role") || WORKSPACE_MEMBER_ROLE);
 
-  if (!workspaceId.success || !email.success) {
-    workspaceRedirect("/team", "error", "Enter a valid workspace and invite email.");
+  if (!workspaceId.success || !email.success || !role.success) {
+    workspaceRedirect("/team", "error", "Enter a valid workspace, invite email, and role.");
   }
 
   const ownerMembership = await prisma.workspaceMember.findUnique({
@@ -662,8 +677,8 @@ export async function createWorkspaceInvite(formData: FormData) {
     include: { workspace: true },
   });
 
-  if (!ownerMembership || ownerMembership.role !== WORKSPACE_OWNER_ROLE) {
-    workspaceRedirect("/team", "error", "Only workspace owners can invite members.");
+  if (!ownerMembership || !canWorkspace(ownerMembership.role, "inviteMembers")) {
+    workspaceRedirect("/team", "error", "Only workspace owners and admins can invite members.");
   }
 
   const profile = await prisma.profile.findFirst({
@@ -679,6 +694,7 @@ export async function createWorkspaceInvite(formData: FormData) {
     data: {
       email: email.data,
       token: crypto.randomUUID(),
+      role: role.data,
       workspaceId: workspaceId.data,
       invitedById: user.id,
     },
@@ -690,7 +706,7 @@ export async function createWorkspaceInvite(formData: FormData) {
         workspaceId: workspaceId.data,
         recipientId: profile.id,
         title: `Invite to ${ownerMembership.workspace.name}`,
-        body: `${user.fullName || user.email} invited you to join ${ownerMembership.workspace.name}. Accept or decline directly in KaziFlow.`,
+        body: `${user.fullName || user.email} invited you to join ${ownerMembership.workspace.name} as ${role.data}. Accept or decline directly in KaziFlow.`,
         inviteId: invite.id,
       },
     });
@@ -786,7 +802,7 @@ export async function respondToWorkspaceInvite(formData: FormData) {
         },
       },
       create: {
-        role: WORKSPACE_MEMBER_ROLE,
+        role: invite.role,
         profileId: user.id,
         workspaceId: invite.workspaceId,
       },
@@ -831,8 +847,8 @@ export async function sendWorkspaceAnnouncement(formData: FormData) {
     include: { workspace: true },
   });
 
-  if (!membership) {
-    workspaceRedirect("/team", "error", "You do not have access to that workspace.");
+  if (!membership || !canWorkspace(membership.role, "inviteMembers")) {
+    workspaceRedirect("/team", "error", "Only workspace owners and admins can send announcements.");
   }
 
   const recipients = await prisma.workspaceMember.findMany({

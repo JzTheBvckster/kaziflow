@@ -322,7 +322,6 @@ function DashboardShellContent({
             action="/logout"
             method="post"
             className="neo-sidebar-logout-form"
-            onSubmit={closeMobileSidebar}
           >
             <Button
               type="submit"

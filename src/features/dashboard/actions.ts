@@ -24,7 +24,7 @@ const TASK_STATUSES = [
   "DONE",
 ] as const;
 const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
-const THEME_MODES = ["light", "dark"] as const;
+const THEME_MODES = ["light", "dark", "system"] as const;
 const THEME_PALETTES = [
   "invincible",
   "omniman",
@@ -136,7 +136,7 @@ export async function getUserThemePreference(): Promise<UserThemePreference> {
 
   if (!user) {
     return {
-      theme: "light",
+      theme: "system",
       palette: "invincible",
     };
   }

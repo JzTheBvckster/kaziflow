@@ -8,6 +8,7 @@ import { z } from "zod";
 import { prisma } from "@/src/lib/prisma";
 import { createClient } from "@/src/lib/supabase/server";
 import { getWorkspaceContext } from "@/src/features/workspaces/actions";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type {
   ProjectTaskFilters,
   ProjectDetails,
@@ -17,7 +18,6 @@ import type {
   TaskStatusValue,
 } from "@/src/features/projects/types";
 
-const PROJECT_MANAGER_ROLE = "owner";
 const PROJECT_LIST_LIMIT = 100;
 const PROJECT_TASK_DETAILS_LIMIT = 50;
 const PROJECT_TASK_COMMENT_LIMIT = 3;
@@ -220,15 +220,22 @@ async function requireUser() {
   return authenticatedUser;
 }
 
-async function getActiveWorkspaceOwnerIdOrRedirect() {
+async function getActiveWorkspaceIdForActionOrRedirect(
+  action: "createProject" | "deleteProject",
+) {
   const context = await getWorkspaceContext();
 
   if (!context.activeWorkspace) {
     projectRedirect("error", "Create a workspace before adding projects.");
   }
 
-  if (context.activeWorkspace.role !== PROJECT_MANAGER_ROLE) {
-    projectRedirect("error", "Only workspace owners can manage projects.");
+  if (!canWorkspace(context.activeWorkspace.role, action)) {
+    projectRedirect(
+      "error",
+      action === "deleteProject"
+        ? "Only workspace owners and admins can delete projects."
+        : "Only workspace owners, admins, and managers can create projects.",
+    );
   }
 
   return context.activeWorkspace.id;
@@ -300,7 +307,13 @@ async function requireProjectMembership(projectId: string) {
     project,
     currentMembership,
     workspaceMembers: project.workspace.members,
-    canManageProject: currentMembership?.role === PROJECT_MANAGER_ROLE,
+    canCreateProject: canWorkspace(currentMembership?.role, "createProject"),
+    canDeleteProject: canWorkspace(currentMembership?.role, "deleteProject"),
+    canCreateTask: canWorkspace(currentMembership?.role, "createTask"),
+    canAssignTask: canWorkspace(currentMembership?.role, "assignTask"),
+    canUpdateOwnTask: canWorkspace(currentMembership?.role, "updateOwnTask"),
+    canComment: canWorkspace(currentMembership?.role, "comment"),
+    canViewProject: canWorkspace(currentMembership?.role, "viewProject"),
   };
 }
 
@@ -461,6 +474,7 @@ export async function listActiveWorkspaceProjects(): Promise<ProjectListState> {
       projects: [],
       hasActiveWorkspace: false,
       canManageProjects: false,
+      canDeleteProjects: false,
     };
   }
 
@@ -481,7 +495,8 @@ export async function listActiveWorkspaceProjects(): Promise<ProjectListState> {
   return {
     projects: projects.map(summarizeProject),
     hasActiveWorkspace: true,
-    canManageProjects: context.activeWorkspace.role === PROJECT_MANAGER_ROLE,
+    canManageProjects: canWorkspace(context.activeWorkspace.role, "createProject"),
+    canDeleteProjects: canWorkspace(context.activeWorkspace.role, "deleteProject"),
   };
 }
 
@@ -495,6 +510,10 @@ export async function getProjectDetails(
   const projectMembership = await requireProjectMembership(projectId);
 
   if (!projectMembership) {
+    return null;
+  }
+
+  if (!projectMembership.canViewProject) {
     return null;
   }
 
@@ -569,8 +588,13 @@ export async function getProjectDetails(
 
   return {
     ...summarizeProject(project),
-    canManageProject: projectMembership.canManageProject,
-    canManageTasks: Boolean(projectMembership.currentMembership),
+    canManageProject: projectMembership.canDeleteProject,
+    canManageTasks: projectMembership.canUpdateOwnTask,
+    canCreateTasks: projectMembership.canCreateTask,
+    canAssignTasks: projectMembership.canAssignTask,
+    canComment: projectMembership.canComment,
+    canManageLabels: projectMembership.canAssignTask,
+    canCreateTemplates: projectMembership.canCreateProject,
     taskFilters,
     workspace: {
       id: project.workspace.id,
@@ -605,6 +629,9 @@ export async function getProjectDetails(
         : null,
       commentCount: task._count.comments,
       totalMinutes: task.timeEntries.reduce((total, entry) => total + entry.minutes, 0),
+      canUpdate:
+        projectMembership.canUpdateOwnTask &&
+        task.assigneeId === projectMembership.user.id,
       attachments: task.attachments.map((attachment) => ({
         id: attachment.id,
         name: attachment.name,
@@ -694,7 +721,7 @@ export async function getProjectDetails(
 }
 
 export async function createProject(formData: FormData) {
-  const workspaceId = await getActiveWorkspaceOwnerIdOrRedirect();
+  const workspaceId = await getActiveWorkspaceIdForActionOrRedirect("createProject");
   const title = projectTitleSchema.safeParse(getField(formData, "title"));
   const description = projectDescriptionSchema.safeParse(
     getField(formData, "description"),
@@ -730,7 +757,7 @@ export async function createProject(formData: FormData) {
 }
 
 export async function updateProject(formData: FormData) {
-  const workspaceId = await getActiveWorkspaceOwnerIdOrRedirect();
+  const workspaceId = await getActiveWorkspaceIdForActionOrRedirect("createProject");
   const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
   const title = projectTitleSchema.safeParse(getField(formData, "title"));
   const description = projectDescriptionSchema.safeParse(
@@ -792,7 +819,7 @@ export async function updateProject(formData: FormData) {
 }
 
 export async function archiveProject(formData: FormData) {
-  const workspaceId = await getActiveWorkspaceOwnerIdOrRedirect();
+  const workspaceId = await getActiveWorkspaceIdForActionOrRedirect("deleteProject");
   const projectId = projectIdSchema.safeParse(getField(formData, "projectId"));
 
   if (!projectId.success) {
@@ -832,6 +859,10 @@ export async function createTask(formData: FormData) {
     projectRedirect("error", "Project not found in your workspace access.");
   }
 
+  if (!projectMembership.canCreateTask) {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot create tasks.", filters);
+  }
+
   const title = taskTitleSchema.safeParse(getField(formData, "title"));
   const description = taskDescriptionSchema.safeParse(getField(formData, "description"));
   const status = taskStatusSchema.safeParse(getField(formData, "status") || "TODO");
@@ -860,6 +891,14 @@ export async function createTask(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "Assignee must be a member of this workspace.", filters);
   }
 
+  if (assigneeId.data && !projectMembership.canAssignTask) {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot assign tasks.", filters);
+  }
+
+  const effectiveAssigneeId = projectMembership.canAssignTask
+    ? validAssigneeId
+    : projectMembership.user.id;
+
   await prisma.$transaction(async (tx) => {
     const task = await tx.task.create({
       data: {
@@ -869,7 +908,7 @@ export async function createTask(formData: FormData) {
         priority: priority.data,
         dueDate: dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null,
         projectId: projectMembership.project.id,
-        assigneeId: validAssigneeId,
+        assigneeId: effectiveAssigneeId,
       },
     });
 
@@ -882,11 +921,11 @@ export async function createTask(formData: FormData) {
       },
     });
 
-    if (validAssigneeId) {
+    if (effectiveAssigneeId && effectiveAssigneeId !== projectMembership.user.id) {
       await tx.notification.create({
         data: {
           workspaceId: projectMembership.project.workspaceId,
-          recipientId: validAssigneeId,
+          recipientId: effectiveAssigneeId,
           title: "New task assigned",
           body: `${projectMembership.user.fullName || projectMembership.user.email} assigned "${task.title}" to you.`,
         },
@@ -959,6 +998,32 @@ export async function updateTask(formData: FormData) {
       return null;
     }
 
+    const isOwnTask = existingTask.assigneeId === projectMembership.user.id;
+    const isChangingAssignee = existingTask.assigneeId !== validAssigneeId;
+
+    if (isChangingAssignee && !projectMembership.canAssignTask) {
+      return "forbidden-assign" as const;
+    }
+
+    if (!projectMembership.canUpdateOwnTask && !isChangingAssignee) {
+      return "forbidden-update" as const;
+    }
+
+    if (!isOwnTask && !isChangingAssignee) {
+      return "forbidden-update" as const;
+    }
+
+    if (!isOwnTask && isChangingAssignee) {
+      const onlyAssignmentChanged =
+        existingTask.status === status.data &&
+        existingTask.priority === priority.data &&
+        existingTask.dueDate?.toISOString() === nextDueDate?.toISOString();
+
+      if (!onlyAssignmentChanged) {
+        return "forbidden-update" as const;
+      }
+    }
+
     const updatedTask = await tx.task.update({
       where: { id: existingTask.id },
       data: {
@@ -1008,6 +1073,14 @@ export async function updateTask(formData: FormData) {
 
   if (!updated) {
     projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  if (updated === "forbidden-assign") {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot assign tasks.", filters);
+  }
+
+  if (updated === "forbidden-update") {
+    projectTaskRedirect(projectId.data, "error", "You can only update tasks assigned to you.", filters);
   }
 
   revalidatePath("/", "layout");
@@ -1111,11 +1184,15 @@ export async function moveTaskStatus(input: {
       id: taskId.data,
       projectId: projectMembership.project.id,
     },
-    select: { id: true, title: true, status: true },
+    select: { id: true, title: true, status: true, assigneeId: true },
   });
 
   if (!task) {
     return { ok: false, message: "Task not found in this project." };
+  }
+
+  if (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id) {
+    return { ok: false, message: "You can only move tasks assigned to you." };
   }
 
   if (task.status === status.data) {
@@ -1157,6 +1234,10 @@ export async function createTaskLabel(formData: FormData) {
     projectRedirect("error", "Project not found in your workspace access.");
   }
 
+  if (!projectMembership.canAssignTask) {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot manage labels.", filters);
+  }
+
   if (!name.success || !color.success) {
     projectTaskRedirect(projectId.data, "error", "Enter a valid label name and color.", filters);
   }
@@ -1196,6 +1277,10 @@ export async function assignTaskLabel(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "Choose a valid task and label.", filters);
   }
 
+  if (!projectMembership.canAssignTask) {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot assign labels.", filters);
+  }
+
   const label = await prisma.taskLabel.findFirst({
     where: {
       id: labelId.data,
@@ -1208,7 +1293,7 @@ export async function assignTaskLabel(formData: FormData) {
       id: taskId.data,
       projectId: projectMembership.project.id,
     },
-    select: { id: true, title: true },
+    select: { id: true, title: true, assigneeId: true },
   });
 
   if (!label || !task) {
@@ -1262,11 +1347,15 @@ export async function addTaskAttachment(formData: FormData) {
 
   const task = await prisma.task.findFirst({
     where: { id: taskId.data, projectId: projectMembership.project.id },
-    select: { id: true, title: true },
+    select: { id: true, title: true, assigneeId: true },
   });
 
   if (!task) {
     projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  if (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id) {
+    projectTaskRedirect(projectId.data, "error", "You can only add attachments to tasks assigned to you.", filters);
   }
 
   await prisma.$transaction([
@@ -1310,11 +1399,15 @@ export async function addTaskTimeEntry(formData: FormData) {
 
   const task = await prisma.task.findFirst({
     where: { id: taskId.data, projectId: projectMembership.project.id },
-    select: { id: true, title: true },
+    select: { id: true, title: true, assigneeId: true },
   });
 
   if (!task) {
     projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  if (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id) {
+    projectTaskRedirect(projectId.data, "error", "You can only track time on tasks assigned to you.", filters);
   }
 
   await prisma.$transaction([
@@ -1352,6 +1445,10 @@ export async function createProjectTemplate(formData: FormData) {
 
   if (!projectMembership || !name.success) {
     projectTaskRedirect(projectId.data, "error", "Enter a valid template name.");
+  }
+
+  if (!projectMembership.canCreateProject) {
+    projectTaskRedirect(projectId.data, "error", "Your role cannot create project templates.");
   }
 
   const taskTitles = await prisma.task.findMany({
@@ -1407,6 +1504,10 @@ export async function summarizeTaskWithAi(formData: FormData) {
 
   if (!task) {
     projectTaskRedirect(projectId.data, "error", "Task not found in this project.", filters);
+  }
+
+  if (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id) {
+    projectTaskRedirect(projectId.data, "error", "You can only summarize tasks assigned to you.", filters);
   }
 
   let summary = `${task.title}: ${task.description || "No description."} Status ${formatTaskEnum(task.status)}, priority ${formatTaskEnum(task.priority)}.`;

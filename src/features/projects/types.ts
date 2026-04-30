@@ -11,6 +11,7 @@ export type ProjectListState = {
   projects: ProjectSummary[];
   hasActiveWorkspace: boolean;
   canManageProjects: boolean;
+  canDeleteProjects: boolean;
 };
 
 export type TaskStatusValue =
@@ -53,6 +54,7 @@ export type ProjectTaskSummary = {
   updatedAt: string;
   commentCount: number;
   totalMinutes: number;
+  canUpdate: boolean;
   assignee: {
     id: string;
     email: string;
@@ -144,6 +146,11 @@ export type ProjectTaskFilters = {
 export type ProjectDetails = ProjectSummary & {
   canManageProject: boolean;
   canManageTasks: boolean;
+  canCreateTasks: boolean;
+  canAssignTasks: boolean;
+  canComment: boolean;
+  canManageLabels: boolean;
+  canCreateTemplates: boolean;
   taskFilters: ProjectTaskFilters;
   workspace: {
     id: string;

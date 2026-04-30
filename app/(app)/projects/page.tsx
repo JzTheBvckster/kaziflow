@@ -19,6 +19,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       projects={projectList.projects}
       hasActiveWorkspace={projectList.hasActiveWorkspace}
       canManageProjects={projectList.canManageProjects}
+      canDeleteProjects={projectList.canDeleteProjects}
       projectSuccess={normalizeFeedback(query?.projectSuccess)}
       projectError={normalizeFeedback(query?.projectError)}
     />

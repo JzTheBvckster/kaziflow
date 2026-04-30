@@ -47,6 +47,7 @@ type ProjectsViewProps = {
   projects: ProjectSummary[];
   hasActiveWorkspace: boolean;
   canManageProjects: boolean;
+  canDeleteProjects: boolean;
   projectSuccess?: string;
   projectError?: string;
 };
@@ -55,6 +56,7 @@ export default function ProjectsView({
   projects,
   hasActiveWorkspace,
   canManageProjects,
+  canDeleteProjects,
   projectSuccess,
   projectError,
 }: ProjectsViewProps) {
@@ -146,11 +148,13 @@ export default function ProjectsView({
                   {canManageProjects ? (
                     <>
                       <EditProjectDialog project={project} />
-                      <ArchiveProjectDialog project={project} />
                     </>
-                  ) : (
+                  ) : null}
+                  {canDeleteProjects ? (
+                    <ArchiveProjectDialog project={project} />
+                  ) : !canManageProjects ? (
                     <Badge>Read only</Badge>
-                  )}
+                  ) : null}
                 </div>
               </article>
             ))}
@@ -204,7 +208,7 @@ function CreateProjectDialog({
   if (!canManageProjects) {
     return (
       <Button type="button" variant="neutral" disabled>
-        Owner only
+        Owner, admin, or manager only
       </Button>
     );
   }

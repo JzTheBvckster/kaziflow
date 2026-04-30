@@ -51,15 +51,18 @@ import {
   respondToWorkspaceInvite,
   sendWorkspaceAnnouncement,
 } from "@/src/features/workspaces/actions";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type {
   NotificationSummary,
   WorkspaceContext,
+  WorkspaceInviteCandidate,
   WorkspaceInviteSummary,
   WorkspaceMemberSummary,
   WorkspaceMemberWorkload,
 } from "@/src/features/workspaces/types";
 
 type SortOption = "name" | "role" | "recent";
+const assignableRoles = ["admin", "manager", "member", "viewer"] as const;
 
 function getInitials(name: string) {
   return name
@@ -106,6 +109,7 @@ type TeamViewProps = {
   invites: WorkspaceInviteSummary[];
   notifications: NotificationSummary[];
   workloads: WorkspaceMemberWorkload[];
+  inviteCandidates: WorkspaceInviteCandidate[];
   workspaceSuccess?: string;
   workspaceError?: string;
 };
@@ -116,15 +120,19 @@ export default function TeamView({
   invites,
   notifications,
   workloads,
+  inviteCandidates,
   workspaceSuccess,
   workspaceError,
 }: TeamViewProps) {
   const [panelOpen, setPanelOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<(typeof assignableRoles)[number]>("member");
+  const [inviteSearch, setInviteSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const activeWorkspace = workspaceContext.activeWorkspace;
-  const canAddMembers = activeWorkspace?.role === "owner";
+  const canAddMembers = canWorkspace(activeWorkspace?.role, "inviteMembers");
   const ownerCount = members.filter((member) => member.role === "owner").length;
   const actionableInvites = notifications.filter(
     (item) => item.invite?.status === "pending",
@@ -146,6 +154,7 @@ export default function TeamView({
     0,
   );
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedInviteSearch = inviteSearch.trim().toLowerCase();
   const collator = useMemo(
     () => new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }),
     [],
@@ -225,6 +234,18 @@ export default function TeamView({
   const memberCountLabel = isFiltering
     ? `${filteredMembers.length} of ${members.length}`
     : `${members.length}`;
+  const visibleInviteCandidates = inviteCandidates
+    .filter((candidate) => {
+      if (!normalizedInviteSearch) {
+        return true;
+      }
+
+      return (
+        candidate.email.toLowerCase().includes(normalizedInviteSearch) ||
+        candidate.fullName?.toLowerCase().includes(normalizedInviteSearch)
+      );
+    })
+    .slice(0, 8);
   const completionRate =
     assignedTaskCount > 0
       ? Math.round(
@@ -307,7 +328,7 @@ export default function TeamView({
             <CardHeader>
               <CardTitle>Email invite</CardTitle>
               <CardDescription>
-                Owners can send an in-app invite that users accept without
+                Owners and admins can send an in-app invite that users accept without
                 email.
               </CardDescription>
             </CardHeader>
@@ -328,7 +349,7 @@ export default function TeamView({
                     <p>
                       {canAddMembers
                         ? "Registered users receive an actionable in-app invite."
-                        : "Ask an owner to add members to this workspace."}
+                        : "Ask an owner or admin to add members to this workspace."}
                     </p>
                   </div>
                   <label className="neo-field-label">
@@ -336,6 +357,8 @@ export default function TeamView({
                     <Input
                       name="email"
                       type="email"
+                      value={inviteEmail}
+                      onChange={(event) => setInviteEmail(event.target.value)}
                       required
                       maxLength={254}
                       disabled={!canAddMembers}
@@ -345,12 +368,75 @@ export default function TeamView({
                       Pick a registered user below or enter their exact email.
                     </small>
                   </label>
+                  <label className="neo-field-label">
+                    <span>Role</span>
+                    <Select
+                      name="role"
+                      value={inviteRole}
+                      onValueChange={(value) =>
+                        setInviteRole(value as (typeof assignableRoles)[number])
+                      }
+                      disabled={!canAddMembers}
+                    >
+                      <SelectTrigger aria-label="Invite role">
+                        <SelectValue placeholder="Role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignableRoles.map((role) => (
+                          <SelectItem key={role} value={role}>
+                            {formatRoleLabel(role)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  {canAddMembers ? (
+                    <div className="neo-user-finder">
+                      <label className="neo-field-label">
+                        <span>Find people using KaziFlow</span>
+                        <Input
+                          value={inviteSearch}
+                          onChange={(event) => setInviteSearch(event.target.value)}
+                          placeholder="Search name or email"
+                        />
+                      </label>
+                      <div className="neo-user-results">
+                        {visibleInviteCandidates.length > 0 ? (
+                          visibleInviteCandidates.map((candidate) => (
+                            <button
+                              key={candidate.id}
+                              type="button"
+                              className="neo-user-result"
+                              onClick={() => setInviteEmail(candidate.email)}
+                            >
+                              <Avatar>
+                                <AvatarFallback>
+                                  {getInitials(candidate.fullName || candidate.email)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span>
+                                <strong>{candidate.fullName || candidate.email}</strong>
+                                <small>{candidate.email}</small>
+                              </span>
+                              <Badge>Select</Badge>
+                            </button>
+                          ))
+                        ) : (
+                          <p className="neo-muted-copy">
+                            {inviteCandidates.length > 0
+                              ? "No registered users match that search."
+                              : "No other registered users are available to invite yet."}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
                   <Button type="submit" disabled={!canAddMembers}>
                     <NeoIcon name="mail" size={20} /> Send invite
                   </Button>
                   {!canAddMembers ? (
                     <p className="text-sm">
-                      Only workspace owners can add members.
+                      Only workspace owners and admins can add members.
                     </p>
                   ) : null}
                 </form>
@@ -567,7 +653,10 @@ export default function TeamView({
                     <p>
                       {notification.invite?.invitedBy.fullName ||
                         notification.invite?.invitedBy.email}{" "}
-                      invited {notification.invite?.email}.
+                      invited {notification.invite?.email} as{" "}
+                      {notification.invite?.role
+                        ? formatRoleLabel(notification.invite.role)
+                        : "Member"}.
                     </p>
                   </div>
                   <div className="neo-invite-actions">
@@ -624,6 +713,7 @@ export default function TeamView({
                       maxLength={100}
                       placeholder="Friday coverage"
                       required
+                      disabled={!canAddMembers}
                     />
                   </label>
                   <label className="neo-field-label">
@@ -633,11 +723,17 @@ export default function TeamView({
                       maxLength={600}
                       placeholder="Share the update the team needs."
                       required
+                      disabled={!canAddMembers}
                     />
                   </label>
-                  <Button type="submit">
+                  <Button type="submit" disabled={!canAddMembers}>
                     <NeoIcon name="message" size={18} /> Send announcement
                   </Button>
+                  {!canAddMembers ? (
+                    <p className="text-sm">
+                      Only workspace owners and admins can send announcements.
+                    </p>
+                  ) : null}
                 </form>
               ) : (
                 <p className="neo-muted-copy">
@@ -665,9 +761,12 @@ export default function TeamView({
                         {invite.invitedBy.fullName || invite.invitedBy.email}
                       </p>
                     </div>
-                    <Badge>
-                      {new Date(invite.createdAt).toLocaleDateString()}
-                    </Badge>
+                    <div className="grid gap-2">
+                      <Badge>{formatRoleLabel(invite.role)}</Badge>
+                      <Badge>
+                        {new Date(invite.createdAt).toLocaleDateString()}
+                      </Badge>
+                    </div>
                   </div>
                 ))
               ) : (
@@ -697,6 +796,9 @@ export default function TeamView({
                       </span>
                       <strong>{notification.title}</strong>
                       <p>{notification.body}</p>
+                      {notification.invite ? (
+                        <p>Role: {formatRoleLabel(notification.invite.role)}</p>
+                      ) : null}
                       <p>{notification.workspace.name}</p>
                     </div>
                     <div className="grid gap-2">
@@ -770,8 +872,8 @@ export default function TeamView({
         <div className="neo-grid">
           <TeamSignalCard
             label="Pending invites"
-            value={pendingInvites.length}
-            detail="Invite records awaiting acceptance"
+            value={pendingInvites.length + actionableInvites.length}
+            detail="Sent records and invites waiting for your response"
           />
           <TeamSignalCard
             label="Unread alerts"

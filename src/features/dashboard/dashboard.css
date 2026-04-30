@@ -869,6 +869,13 @@
   white-space: nowrap;
 }
 
+.neo-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .neo-member-filters {
   display: grid;
   gap: 0.75rem;

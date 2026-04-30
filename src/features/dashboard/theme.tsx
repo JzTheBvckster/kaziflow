@@ -23,6 +23,7 @@ export type ThemePaletteOption = {
 
 type ThemeContextValue = {
   theme: ThemeMode;
+  effectiveTheme: Exclude<ThemeMode, "system">;
   isDark: boolean;
   palette: ThemePalette;
   palettes: ThemePaletteOption[];
@@ -70,13 +71,28 @@ type ThemeProviderProps = {
 
 export function ThemeProvider({
   children,
-  initialTheme = "light",
+  initialTheme = "system",
   initialPalette = "invincible",
   persistToDatabase = false,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
+  const [systemTheme, setSystemTheme] = useState<Exclude<ThemeMode, "system">>("light");
   const [palette, setPaletteState] = useState<ThemePalette>(initialPalette);
   const [isSaving, startSaving] = useTransition();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncSystemTheme = () => {
+      setSystemTheme(mediaQuery.matches ? "dark" : "light");
+    };
+
+    syncSystemTheme();
+    mediaQuery.addEventListener("change", syncSystemTheme);
+
+    return () => {
+      mediaQuery.removeEventListener("change", syncSystemTheme);
+    };
+  }, []);
 
   useEffect(() => {
     if (persistToDatabase) {
@@ -86,14 +102,10 @@ export function ThemeProvider({
     const savedTheme = localStorage.getItem("kaziflow-theme");
     const savedPalette = localStorage.getItem("kaziflow-palette");
 
-    if (savedTheme === "dark" || savedTheme === "light") {
+    if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system") {
       setThemeState(savedTheme);
     } else {
-      setThemeState(
-        window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light",
-      );
+      setThemeState("system");
     }
 
     if (
@@ -106,13 +118,16 @@ export function ThemeProvider({
     }
   }, [persistToDatabase]);
 
+  const effectiveTheme = theme === "system" ? systemTheme : theme;
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = effectiveTheme;
+    document.documentElement.dataset.themePreference = theme;
     document.documentElement.dataset.palette = palette;
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("dark", effectiveTheme === "dark");
     localStorage.setItem("kaziflow-theme", theme);
     localStorage.setItem("kaziflow-palette", palette);
-  }, [palette, theme]);
+  }, [effectiveTheme, palette, theme]);
 
   const persistPreference = useCallback((nextTheme: ThemeMode, nextPalette: ThemePalette) => {
     if (!persistToDatabase) {
@@ -140,16 +155,17 @@ export function ThemeProvider({
   const value = useMemo(
     () => ({
       theme,
-      isDark: theme === "dark",
+      effectiveTheme,
+      isDark: effectiveTheme === "dark",
       palette,
       palettes: paletteOptions,
       setTheme,
       setPalette,
       toggleTheme: () =>
-        setTheme(theme === "dark" ? "light" : "dark"),
+        setTheme(effectiveTheme === "dark" ? "light" : "dark"),
       isSaving,
     }),
-    [isSaving, palette, setPalette, setTheme, theme],
+    [effectiveTheme, isSaving, palette, setPalette, setTheme, theme],
   );
 
   return (

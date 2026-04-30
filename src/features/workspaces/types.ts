@@ -39,6 +39,7 @@ export type WorkspaceInviteSummary = {
   id: string;
   email: string;
   status: string;
+  role: string;
   createdAt: string;
   invitedBy: {
     email: string;
@@ -60,6 +61,7 @@ export type NotificationSummary = {
     id: string;
     email: string;
     status: string;
+    role: string;
     invitedBy: {
       email: string;
       fullName: string | null;

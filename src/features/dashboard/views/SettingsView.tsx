@@ -25,7 +25,10 @@ import {
 } from "@/src/components/ui/table";
 
 import { useTheme } from "@/src/features/dashboard/theme";
-import { createWorkspace } from "@/src/features/workspaces/actions";
+import {
+  createWorkspace,
+  respondToWorkspaceInvite,
+} from "@/src/features/workspaces/actions";
 import type {
   NotificationSummary,
   WorkspaceContext,
@@ -47,7 +50,7 @@ export default function SettingsView({
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
-  const { isDark, setTheme, palette, palettes, setPalette, isSaving } =
+  const { theme, effectiveTheme, isDark, setTheme, palette, palettes, setPalette, isSaving } =
     useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
   const ownedWorkspaceCount = workspaceContext.workspaces.filter(
@@ -266,17 +269,50 @@ export default function SettingsView({
           <CardContent className="grid gap-3">
             <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-heading">Dark mode</p>
+                <p className="font-heading">Theme mode</p>
                 <p className="text-sm">
-                  Saved to your profile for every device.
+                  {theme === "system"
+                    ? `Following this device: ${effectiveTheme}.`
+                    : "Saved to your profile for every device."}
                 </p>
               </div>
-              <Switch
-                checked={isDark}
-                onCheckedChange={(checked) =>
-                  setTheme(checked ? "dark" : "light")
-                }
-              />
+              <div className="flex flex-col gap-2 sm:items-end">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={theme === "system" ? "default" : "neutral"}
+                    onClick={() => setTheme("system")}
+                  >
+                    Device
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={theme === "light" ? "default" : "neutral"}
+                    onClick={() => setTheme("light")}
+                  >
+                    Light
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={theme === "dark" ? "default" : "neutral"}
+                    onClick={() => setTheme("dark")}
+                  >
+                    Dark
+                  </Button>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <span>Dark</span>
+                  <Switch
+                    checked={isDark}
+                    onCheckedChange={(checked) =>
+                      setTheme(checked ? "dark" : "light")
+                    }
+                  />
+                </label>
+              </div>
             </div>
             <p className="neo-section-subtitle">
               {isSaving
@@ -368,13 +404,50 @@ export default function SettingsView({
                 notifications.map((notification) => (
                   <div className="neo-workspace-focus" key={notification.id}>
                     <div>
-                      <span>{notification.readAt ? "Read" : "Unread"}</span>
+                      <span>
+                        {notification.invite
+                          ? `Invite ${notification.invite.status}`
+                          : notification.readAt
+                            ? "Read"
+                            : "Unread"}
+                      </span>
                       <strong>{notification.title}</strong>
                       <p>{notification.body}</p>
+                      <p>{notification.workspace.name}</p>
                     </div>
-                    <Badge>
-                      {new Date(notification.createdAt).toLocaleDateString()}
-                    </Badge>
+                    <div className="grid gap-2">
+                      <Badge>
+                        {new Date(notification.createdAt).toLocaleDateString()}
+                      </Badge>
+                      {notification.invite?.status === "pending" ? (
+                        <div className="neo-invite-actions">
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="accepted" />
+                            <input type="hidden" name="redirectPath" value="/settings" />
+                            <Button type="submit" size="sm">
+                              <NeoIcon name="check" size={16} /> Accept
+                            </Button>
+                          </form>
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="declined" />
+                            <input type="hidden" name="redirectPath" value="/settings" />
+                            <Button type="submit" size="sm" variant="neutral">
+                              Decline
+                            </Button>
+                          </form>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ))
               ) : (

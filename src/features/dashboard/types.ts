@@ -1,4 +1,4 @@
-export type ThemeMode = "light" | "dark";
+export type ThemeMode = "light" | "dark" | "system";
 export type ThemePalette = "invincible" | "omniman" | "viltrumite" | "oliver";
 
 export type DashboardMetricKey =
