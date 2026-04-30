@@ -20,6 +20,10 @@
   color: var(--foreground);
 }
 
+.neo-brand > div:nth-of-type(2) {
+  min-width: 0;
+}
+
 .neo-logo {
   display: grid;
   width: 2.75rem;
@@ -112,13 +116,13 @@
   font-size: 0.75rem;
 }
 
-.neo-sidebar-logout,
-.neo-topbar-logout {
+.neo-sidebar-logout {
   width: 100%;
 }
 
-.neo-topbar-logout {
-  width: auto;
+.neo-sidebar-close {
+  margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .neo-stage {
@@ -155,6 +159,28 @@
 
 .neo-actions {
   flex: 0 0 auto;
+}
+
+.neo-sidebar-trigger {
+  min-height: 2.75rem;
+  min-width: 6.25rem;
+  border: 3px solid var(--border) !important;
+  background: var(--main) !important;
+  color: var(--main-foreground) !important;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--border);
+}
+
+.neo-sidebar-trigger:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.neo-sidebar-trigger span {
+  display: inline-block;
 }
 
 .neo-nav-link {
@@ -393,10 +419,6 @@
   .neo-actions {
     width: 100%;
     justify-content: space-between;
-  }
-
-  .neo-topbar-logout {
-    display: none;
   }
 
   .neo-actions > * {

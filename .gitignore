@@ -30,3 +30,6 @@ tsconfig.tsbuildinfo
 
 .vercel
 SVG
+.github
+.codex
+.pnpm-store

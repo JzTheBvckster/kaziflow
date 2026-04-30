@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 import { prisma } from '@/src/lib/prisma'
-import { createClient } from '@/src/lib/supabase/server'
+import { requiredEnv, supabasePublishableKey } from '@/src/lib/env'
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
   const next = requestUrl.searchParams.get('next')
   const nextPath = next && next.startsWith('/') ? next : '/'
+  const redirectResponse = NextResponse.redirect(new URL(nextPath, requestUrl.origin))
 
   if (!code) {
     const redirectUrl = new URL('/login', requestUrl.origin)
@@ -14,7 +16,30 @@ export async function GET(request: Request) {
     return NextResponse.redirect(redirectUrl)
   }
 
-  const supabase = createClient()
+  const supabase = createServerClient(
+    requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
+    supabasePublishableKey(),
+    {
+      cookies: {
+        getAll() {
+          return request.headers
+            .get('cookie')
+            ?.split(';')
+            .map((cookie) => {
+              const [name, ...value] = cookie.trim().split('=')
+              return { name, value: value.join('=') }
+            })
+            .filter((cookie) => cookie.name) ?? []
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            redirectResponse.cookies.set(name, value, options)
+          })
+        },
+      },
+    },
+  )
+
   const { error } = await supabase.auth.exchangeCodeForSession(code)
 
   if (error) {
@@ -59,5 +84,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(new URL(nextPath, requestUrl.origin))
+  return redirectResponse
 }

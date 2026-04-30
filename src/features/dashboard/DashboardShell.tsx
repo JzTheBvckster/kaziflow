@@ -44,6 +44,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/src/components/ui/sidebar";
 import { Toaster } from "@/src/components/ui/sonner";
 import { TooltipProvider } from "@/src/components/ui/tooltip";
@@ -86,8 +87,27 @@ export default function DashboardShell({
   initialProfile = defaultProfile,
   children,
 }: DashboardShellProps) {
+  return (
+    <ThemeProvider>
+      <TooltipProvider>
+        <SidebarProvider defaultOpen>
+          <DashboardShellContent initialProfile={initialProfile}>
+            {children}
+          </DashboardShellContent>
+        </SidebarProvider>
+        <Toaster />
+      </TooltipProvider>
+    </ThemeProvider>
+  );
+}
+
+function DashboardShellContent({
+  initialProfile,
+  children,
+}: Required<DashboardShellProps>) {
   const pathname = usePathname() || "/";
   const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
   const initials = getInitials(initialProfile.name, initialProfile.email);
 
   const activePage = useMemo(
@@ -98,14 +118,18 @@ export default function DashboardShell({
     [pathname],
   );
 
+  function closeMobileSidebar() {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
   function goTo(href: string) {
+    closeMobileSidebar();
     router.push(href);
   }
 
   return (
-    <ThemeProvider>
-      <TooltipProvider>
-        <SidebarProvider defaultOpen>
           <main className="neo-shell">
             <Sidebar collapsible="offcanvas" className="neo-sidebar">
               <SidebarHeader className="neo-brand">
@@ -116,6 +140,16 @@ export default function DashboardShell({
                   <p className="font-heading text-xl">KaziFlow</p>
                   <p className="text-sm">Team operations</p>
                 </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="neutral"
+                  className="neo-sidebar-close md:hidden"
+                  aria-label="Close menu"
+                  onClick={closeMobileSidebar}
+                >
+                  <NeoIcon name="close" size={18} />
+                </Button>
               </SidebarHeader>
 
               <SidebarContent>
@@ -132,12 +166,14 @@ export default function DashboardShell({
                         return (
                           <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton
+                              asChild
                               isActive={isActive}
-                              onClick={() => goTo(item.href)}
                               tooltip={item.label}
                             >
-                              <NeoIcon name={item.icon} size={20} />
-                              <span>{item.label}</span>
+                              <Link href={item.href} onClick={closeMobileSidebar}>
+                                <NeoIcon name={item.icon} size={20} />
+                                <span>{item.label}</span>
+                              </Link>
                             </SidebarMenuButton>
                           </SidebarMenuItem>
                         );
@@ -194,7 +230,7 @@ export default function DashboardShell({
                   </HoverCardContent>
                 </HoverCard>
                 <Button asChild variant="neutral" className="neo-sidebar-logout">
-                  <Link href="/logout">
+                  <Link href="/logout" onClick={closeMobileSidebar}>
                     <NeoIcon name="exit" size={18} /> Logout
                   </Link>
                 </Button>
@@ -204,8 +240,9 @@ export default function DashboardShell({
             <section className="neo-stage">
               <header className="neo-topbar">
                 <div className="neo-topbar-left">
-                  <SidebarTrigger className="lg:hidden">
+                  <SidebarTrigger className="neo-sidebar-trigger lg:hidden">
                     <NeoIcon name="menu" size={20} />
+                    <span>Menu</span>
                   </SidebarTrigger>
                   <Breadcrumb>
                     <BreadcrumbList>
@@ -264,19 +301,8 @@ export default function DashboardShell({
                       <DropdownMenuItem onClick={() => goTo("/settings")}>
                         Settings
                       </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/logout">
-                          <NeoIcon name="exit" size={18} /> Logout
-                        </Link>
-                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-
-                  <Button asChild variant="neutral" className="neo-topbar-logout">
-                    <Link href="/logout">
-                      <NeoIcon name="exit" size={18} /> Logout
-                    </Link>
-                  </Button>
                 </div>
               </header>
 
@@ -300,10 +326,6 @@ export default function DashboardShell({
               </footer>
             </section>
           </main>
-        </SidebarProvider>
-        <Toaster />
-      </TooltipProvider>
-    </ThemeProvider>
   );
 }
 

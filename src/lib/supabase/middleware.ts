@@ -9,14 +9,11 @@ type ResponseCookie = {
 }
 
 export async function updateSession(request: NextRequest) {
-  const publicPaths = ['/login', '/register', '/auth/callback', '/auth/google']
-  const isPublicPath = publicPaths.some((path) => request.nextUrl.pathname.startsWith(path))
   let cookiesToSet: ResponseCookie[] = []
+  let headersToSet: Record<string, string> = {}
 
   let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
+    request,
   })
 
   const supabase = createServerClient(
@@ -27,44 +24,25 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(cookies) {
+        setAll(cookies, headers = {}) {
           cookiesToSet = cookies
+          headersToSet = headers
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
+            request,
           })
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options)
+          })
+          Object.entries(headersToSet).forEach(([key, value]) => {
+            response.headers.set(key, value)
           })
         },
       },
     },
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  function redirectWithSessionCookies(url: URL) {
-    const redirectResponse = NextResponse.redirect(url)
-    cookiesToSet.forEach(({ name, value, options }) => {
-      redirectResponse.cookies.set(name, value, options)
-    })
-    return redirectResponse
-  }
-
-  if (!user && !isPublicPath) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/login'
-    redirectUrl.searchParams.set('message', 'Log in to continue')
-    return redirectWithSessionCookies(redirectUrl)
-  }
-
-  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/register')) {
-    return redirectWithSessionCookies(new URL('/', request.url))
-  }
+  await supabase.auth.getClaims()
 
   return response
 }
