@@ -18,6 +18,16 @@ export type WorkspaceMemberSummary = {
   };
 };
 
+export type WorkspaceMemberWorkload = {
+  profileId: string | null;
+  name: string;
+  email: string | null;
+  openTasks: number;
+  completedTasks: number;
+  overdueTasks: number;
+  totalTasks: number;
+};
+
 export type WorkspaceInviteSummary = {
   id: string;
   email: string;

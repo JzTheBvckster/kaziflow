@@ -13,6 +13,7 @@ import type {
   WorkspaceContext,
   WorkspaceInviteSummary,
   WorkspaceMemberSummary,
+  WorkspaceMemberWorkload,
   WorkspaceTemplateSummary,
   WorkspaceSummary,
 } from "@/src/features/workspaces/types";
@@ -37,6 +38,21 @@ const memberEmailSchema = z
   .transform((email) => email.toLowerCase());
 const inviteEmailSchema = memberEmailSchema;
 const notificationIdSchema = z.string().uuid("Choose a valid notification.");
+const announcementTitleSchema = z
+  .string()
+  .trim()
+  .min(2, "Announcement title must be at least 2 characters.")
+  .max(100, "Announcement title must be 100 characters or fewer.");
+const announcementBodySchema = z
+  .string()
+  .trim()
+  .min(2, "Announcement message must be at least 2 characters.")
+  .max(600, "Announcement message must be 600 characters or fewer.");
+const redirectPathSchema = z
+  .string()
+  .trim()
+  .regex(/^\/[a-z0-9\-_/]*$/i)
+  .default("/settings");
 
 type AuthenticatedUser = {
   id: string;
@@ -317,6 +333,116 @@ export async function getActiveWorkspaceTemplates(): Promise<WorkspaceTemplateSu
   }));
 }
 
+export async function getActiveWorkspaceMemberWorkloads(): Promise<WorkspaceMemberWorkload[]> {
+  const user = await requireUser();
+  const context = await getWorkspaceContext();
+
+  if (!context.activeWorkspace) {
+    return [];
+  }
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      profileId_workspaceId: {
+        profileId: user.id,
+        workspaceId: context.activeWorkspace.id,
+      },
+    },
+  });
+
+  if (!membership) {
+    return [];
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const [members, groupedTasks, overdueTasks] = await Promise.all([
+    prisma.workspaceMember.findMany({
+      where: { workspaceId: context.activeWorkspace.id },
+      include: { profile: true },
+      orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+    }),
+    prisma.task.groupBy({
+      by: ["assigneeId", "status"],
+      where: {
+        project: {
+          workspaceId: context.activeWorkspace.id,
+          archivedAt: null,
+        },
+      },
+      _count: { _all: true },
+    }),
+    prisma.task.groupBy({
+      by: ["assigneeId"],
+      where: {
+        status: { not: "DONE" },
+        dueDate: { lt: today },
+        project: {
+          workspaceId: context.activeWorkspace.id,
+          archivedAt: null,
+        },
+      },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const workloads = new Map<string | null, WorkspaceMemberWorkload>();
+
+  for (const member of members) {
+    workloads.set(member.profileId, {
+      profileId: member.profileId,
+      name: member.profile.fullName || member.profile.email,
+      email: member.profile.email,
+      openTasks: 0,
+      completedTasks: 0,
+      overdueTasks: 0,
+      totalTasks: 0,
+    });
+  }
+
+  workloads.set(null, {
+    profileId: null,
+    name: "Unassigned",
+    email: null,
+    openTasks: 0,
+    completedTasks: 0,
+    overdueTasks: 0,
+    totalTasks: 0,
+  });
+
+  for (const row of groupedTasks) {
+    const workload = workloads.get(row.assigneeId) ?? {
+      profileId: row.assigneeId,
+      name: "Former member",
+      email: null,
+      openTasks: 0,
+      completedTasks: 0,
+      overdueTasks: 0,
+      totalTasks: 0,
+    };
+
+    workload.totalTasks += row._count._all;
+    if (row.status === "DONE") {
+      workload.completedTasks += row._count._all;
+    } else {
+      workload.openTasks += row._count._all;
+    }
+    workloads.set(row.assigneeId, workload);
+  }
+
+  for (const row of overdueTasks) {
+    const workload = workloads.get(row.assigneeId);
+    if (workload) {
+      workload.overdueTasks = row._count._all;
+    }
+  }
+
+  return Array.from(workloads.values())
+    .filter((workload) => workload.profileId !== null || workload.totalTasks > 0)
+    .sort((a, b) => b.openTasks - a.openTasks || a.name.localeCompare(b.name));
+}
+
 export async function createWorkspace(formData: FormData) {
   const user = await requireUser();
   const parsedName = workspaceNameSchema.safeParse(getField(formData, "name"));
@@ -507,6 +633,7 @@ export async function createWorkspaceInvite(formData: FormData) {
 export async function markNotificationRead(formData: FormData) {
   const user = await requireUser();
   const notificationId = notificationIdSchema.safeParse(getField(formData, "notificationId"));
+  const redirectPath = redirectPathSchema.safeParse(getField(formData, "redirectPath") || "/settings");
 
   if (!notificationId.success) {
     workspaceRedirect("/settings", "error", "Choose a valid notification.");
@@ -524,5 +651,47 @@ export async function markNotificationRead(formData: FormData) {
   });
 
   revalidatePath("/", "layout");
-  workspaceRedirect("/settings", "success", "Notification marked read.");
+  workspaceRedirect(redirectPath.success ? redirectPath.data : "/settings", "success", "Notification marked read.");
+}
+
+export async function sendWorkspaceAnnouncement(formData: FormData) {
+  const user = await requireUser();
+  const workspaceId = workspaceIdSchema.safeParse(getField(formData, "workspaceId"));
+  const title = announcementTitleSchema.safeParse(getField(formData, "title"));
+  const body = announcementBodySchema.safeParse(getField(formData, "body"));
+
+  if (!workspaceId.success || !title.success || !body.success) {
+    workspaceRedirect("/team", "error", "Enter a valid announcement title and message.");
+  }
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      profileId_workspaceId: {
+        profileId: user.id,
+        workspaceId: workspaceId.data,
+      },
+    },
+    include: { workspace: true },
+  });
+
+  if (!membership) {
+    workspaceRedirect("/team", "error", "You do not have access to that workspace.");
+  }
+
+  const recipients = await prisma.workspaceMember.findMany({
+    where: { workspaceId: workspaceId.data },
+    select: { profileId: true },
+  });
+
+  await prisma.notification.createMany({
+    data: recipients.map((recipient) => ({
+      workspaceId: workspaceId.data,
+      recipientId: recipient.profileId,
+      title: title.data,
+      body: body.data,
+    })),
+  });
+
+  revalidatePath("/", "layout");
+  workspaceRedirect("/team", "success", `Announcement sent to ${recipients.length} member${recipients.length === 1 ? "" : "s"}.`);
 }
