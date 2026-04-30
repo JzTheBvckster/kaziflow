@@ -25,7 +25,10 @@ import {
 } from "@/src/components/ui/table";
 
 import { useTheme } from "@/src/features/dashboard/theme";
-import { createWorkspace } from "@/src/features/workspaces/actions";
+import {
+  createWorkspace,
+  respondToWorkspaceInvite,
+} from "@/src/features/workspaces/actions";
 import type {
   NotificationSummary,
   WorkspaceContext,
@@ -371,10 +374,43 @@ export default function SettingsView({
                       <span>{notification.readAt ? "Read" : "Unread"}</span>
                       <strong>{notification.title}</strong>
                       <p>{notification.body}</p>
+                      {notification.invite ? (
+                        <p>Role: {formatRoleLabel(notification.invite.role)}</p>
+                      ) : null}
                     </div>
-                    <Badge>
-                      {new Date(notification.createdAt).toLocaleDateString()}
-                    </Badge>
+                    <div className="grid gap-2">
+                      <Badge>
+                        {new Date(notification.createdAt).toLocaleDateString()}
+                      </Badge>
+                      {notification.invite?.status === "pending" ? (
+                        <div className="neo-invite-actions">
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="accepted" />
+                            <input type="hidden" name="redirectPath" value="/settings" />
+                            <Button size="sm" type="submit">
+                              <NeoIcon name="check" size={16} /> Accept
+                            </Button>
+                          </form>
+                          <form action={respondToWorkspaceInvite}>
+                            <input
+                              type="hidden"
+                              name="inviteId"
+                              value={notification.invite.id}
+                            />
+                            <input type="hidden" name="response" value="declined" />
+                            <input type="hidden" name="redirectPath" value="/settings" />
+                            <Button size="sm" variant="neutral" type="submit">
+                              Decline
+                            </Button>
+                          </form>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ))
               ) : (
@@ -386,4 +422,8 @@ export default function SettingsView({
       </section>
     </>
   );
+}
+
+function formatRoleLabel(role: string) {
+  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }

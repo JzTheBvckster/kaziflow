@@ -19,9 +19,12 @@ import {
 } from "@/src/components/ui/chart";
 import { NeoIcon, type NeoIconName } from "@/src/components/ui/neo-icon";
 import type { DashboardOverview } from "@/src/features/dashboard/types";
+import { respondToWorkspaceInvite } from "@/src/features/workspaces/actions";
+import type { NotificationSummary } from "@/src/features/workspaces/types";
 
 type DashboardHomeProps = {
   overview: DashboardOverview;
+  notifications: NotificationSummary[];
 };
 
 const metricIcons: Record<string, NeoIconName> = {
@@ -39,10 +42,16 @@ const priorityChartConfig = {
   value: { label: "Tasks", color: "var(--danger)" },
 };
 
-export default function DashboardHome({ overview }: DashboardHomeProps) {
+export default function DashboardHome({
+  overview,
+  notifications,
+}: DashboardHomeProps) {
   const hasTaskData =
     overview.tasksByStatus.some((item) => item.value > 0) ||
     overview.tasksByPriority.some((item) => item.value > 0);
+  const pendingInvites = notifications.filter(
+    (notification) => notification.invite?.status === "pending",
+  );
 
   return (
     <>
@@ -88,6 +97,73 @@ export default function DashboardHome({ overview }: DashboardHomeProps) {
               </Button>
             </CardContent>
           </Card>
+        </section>
+      ) : null}
+
+      {pendingInvites.length > 0 ? (
+        <section className="neo-section">
+          <div className="neo-section-header">
+            <div>
+              <h2 className="neo-section-title">Workspace Invites</h2>
+              <p className="neo-section-subtitle">
+                Accept or decline workspace invitations without leaving the dashboard.
+              </p>
+            </div>
+            <Badge>{pendingInvites.length} pending</Badge>
+          </div>
+          <div className="neo-grid">
+            {pendingInvites.map((notification) => (
+              <Card key={notification.id}>
+                <CardHeader>
+                  <CardTitle>{notification.workspace.name}</CardTitle>
+                  <CardDescription>{notification.body}</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                  <div className="neo-workspace-focus">
+                    <div>
+                      <span>Invited by</span>
+                      <strong>
+                        {notification.invite?.invitedBy.fullName ||
+                          notification.invite?.invitedBy.email}
+                      </strong>
+                      <p>
+                        Role: {formatRoleLabel(notification.invite?.role || "member")}
+                      </p>
+                    </div>
+                    <Badge>
+                      {new Date(notification.createdAt).toLocaleDateString()}
+                    </Badge>
+                  </div>
+                  <div className="neo-invite-actions">
+                    <form action={respondToWorkspaceInvite}>
+                      <input
+                        type="hidden"
+                        name="inviteId"
+                        value={notification.invite?.id || ""}
+                      />
+                      <input type="hidden" name="response" value="accepted" />
+                      <input type="hidden" name="redirectPath" value="/" />
+                      <Button type="submit" size="sm">
+                        <NeoIcon name="check" size={16} /> Accept
+                      </Button>
+                    </form>
+                    <form action={respondToWorkspaceInvite}>
+                      <input
+                        type="hidden"
+                        name="inviteId"
+                        value={notification.invite?.id || ""}
+                      />
+                      <input type="hidden" name="response" value="declined" />
+                      <input type="hidden" name="redirectPath" value="/" />
+                      <Button type="submit" size="sm" variant="neutral">
+                        Decline
+                      </Button>
+                    </form>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -220,4 +296,8 @@ export default function DashboardHome({ overview }: DashboardHomeProps) {
       </section>
     </>
   );
+}
+
+function formatRoleLabel(role: string) {
+  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
