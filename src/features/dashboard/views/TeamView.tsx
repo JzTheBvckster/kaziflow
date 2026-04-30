@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import {
   Accordion,
@@ -8,6 +9,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/src/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
@@ -25,10 +27,24 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/src/components/ui/collapsible";
+import { Input } from "@/src/components/ui/input";
 import { Progress } from "@/src/components/ui/progress";
 import { Skeleton } from "@/src/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/src/components/ui/table";
 
 import { teamMembers, teamSignals } from "@/src/features/dashboard/data";
+import { addWorkspaceMember } from "@/src/features/workspaces/actions";
+import type {
+  WorkspaceContext,
+  WorkspaceMemberSummary,
+} from "@/src/features/workspaces/types";
 
 function getInitials(name: string) {
   return name
@@ -39,8 +55,23 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-export default function TeamView() {
+type TeamViewProps = {
+  workspaceContext: WorkspaceContext;
+  members: WorkspaceMemberSummary[];
+  workspaceSuccess?: string;
+  workspaceError?: string;
+};
+
+export default function TeamView({
+  workspaceContext,
+  members,
+  workspaceSuccess,
+  workspaceError,
+}: TeamViewProps) {
   const [panelOpen, setPanelOpen] = useState(true);
+  const activeWorkspace = workspaceContext.activeWorkspace;
+  const canAddMembers = activeWorkspace?.role === "owner";
+  const ownerCount = members.filter((member) => member.role === "owner").length;
 
   return (
     <>
@@ -48,15 +79,192 @@ export default function TeamView() {
         <div>
           <Badge className="mb-4">People and presence</Badge>
           <h1>Team</h1>
-          <p>Stay ahead of the handoffs, ownership, and team health signals.</p>
+          <p>
+            Manage workspace access first, then keep handoffs and ownership
+            visible for the team.
+          </p>
         </div>
         <div className="neo-hero-actions">
           <Button onClick={showProductionPlaceholder}>
             <NeoIcon name="message" size={20} /> Message team
           </Button>
-          <Button variant="neutral" onClick={showProductionPlaceholder}>
-            <NeoIcon name="add" size={20} /> Invite member
+          <Button asChild variant="neutral">
+            <Link href="/settings">
+              <NeoIcon name="filters" size={20} /> Workspace settings
+            </Link>
           </Button>
+        </div>
+      </section>
+
+      <section className="neo-section">
+        {workspaceSuccess ? (
+          <Alert>
+            <NeoIcon name="check" size={24} />
+            <AlertTitle>Member updated</AlertTitle>
+            <AlertDescription>{workspaceSuccess}</AlertDescription>
+          </Alert>
+        ) : null}
+        {workspaceError ? (
+          <Alert>
+            <NeoIcon name="attention" size={24} />
+            <AlertTitle>Member action failed</AlertTitle>
+            <AlertDescription>{workspaceError}</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className="neo-section-header">
+          <div>
+            <h2 className="neo-section-title">Workspace members</h2>
+            <p className="neo-section-subtitle">
+              Add registered users to{" "}
+              {activeWorkspace?.name || "an active workspace"} by email.
+            </p>
+          </div>
+          <Badge>{members.length} members</Badge>
+        </div>
+        <div className="neo-metric-strip" aria-label="Member summary">
+          <div>
+            <span>Active workspace</span>
+            <strong>{activeWorkspace ? "1" : "0"}</strong>
+          </div>
+          <div>
+            <span>Owners</span>
+            <strong>{ownerCount}</strong>
+          </div>
+          <div>
+            <span>Members</span>
+            <strong>{members.length}</strong>
+          </div>
+        </div>
+        <div className="neo-grid">
+          <Card>
+            <CardHeader>
+              <CardTitle>Add member manually</CardTitle>
+              <CardDescription>
+                Owners can add users after they have signed in once.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {activeWorkspace ? (
+                <form action={addWorkspaceMember} className="grid gap-4">
+                  <input
+                    type="hidden"
+                    name="workspaceId"
+                    value={activeWorkspace.id}
+                  />
+                  <div className="neo-workspace-focus">
+                    <div>
+                      <span>Adding to</span>
+                      <strong>{activeWorkspace.name}</strong>
+                    </div>
+                    <Badge>{activeWorkspace.role}</Badge>
+                    <p>
+                      {canAddMembers
+                        ? "Owners can add any registered KaziFlow user by email."
+                        : "Ask an owner to add members to this workspace."}
+                    </p>
+                  </div>
+                  <label className="neo-field-label">
+                    <span>Member email</span>
+                    <Input
+                      name="email"
+                      type="email"
+                      required
+                      maxLength={254}
+                      disabled={!canAddMembers}
+                      placeholder="teammate@example.com"
+                    />
+                    <small>The user must have signed in once so their profile exists.</small>
+                  </label>
+                  <Button type="submit" disabled={!canAddMembers}>
+                    <NeoIcon name="add" size={20} /> Add member
+                  </Button>
+                  {!canAddMembers ? (
+                    <p className="text-sm">
+                      Only workspace owners can add members.
+                    </p>
+                  ) : null}
+                </form>
+              ) : (
+                <div className="neo-empty-state">
+                  <NeoIcon name="folder" size={32} />
+                  <div>
+                    <h3>No active workspace</h3>
+                    <p>Create a workspace in Settings before adding members.</p>
+                  </div>
+                  <Button asChild>
+                    <Link href="/settings">
+                      <NeoIcon name="add" size={18} /> Create workspace
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="neo-panel-large">
+            <CardHeader>
+              <CardTitle>
+                {activeWorkspace?.name || "No workspace selected"}
+              </CardTitle>
+              <CardDescription>
+                Membership is scoped to the active workspace.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {members.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Role</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {members.map((member) => (
+                      <TableRow key={member.id}>
+                        <TableCell>
+                          <div className="neo-member-cell">
+                            <Avatar>
+                              <AvatarFallback>
+                                {getInitials(
+                                  member.profile.fullName ||
+                                    member.profile.email,
+                                )}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <span className="neo-table-primary">
+                                {member.profile.fullName ||
+                                  member.profile.email}
+                              </span>
+                              <span className="neo-table-secondary">
+                                Joined {new Date(member.joinedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{member.profile.email}</TableCell>
+                        <TableCell>
+                          <Badge>{member.role}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="neo-empty-state">
+                  <NeoIcon name="apps" size={32} />
+                  <div>
+                    <h3>No members listed</h3>
+                    <p>
+                      Members appear here after the owner adds registered users.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
 
@@ -101,7 +309,7 @@ export default function TeamView() {
           <div>
             <h2 className="neo-section-title">Active members</h2>
             <p className="neo-section-subtitle">
-              Roles and focus areas for today.
+              Sample focus cards for today.
             </p>
           </div>
         </div>

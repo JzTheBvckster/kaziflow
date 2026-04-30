@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import DashboardShell from "@/src/features/dashboard/DashboardShell";
 import { createClient } from "@/src/lib/supabase/server";
+import { getWorkspaceContext } from "@/src/features/workspaces/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
     redirect("/login");
   }
 
+  const workspaceContext = await getWorkspaceContext();
   const metadataAvatarUrl =
     user.user_metadata?.avatar_url ||
     user.user_metadata?.picture ||
@@ -36,6 +38,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
         email: user.email || "Signed in",
         avatarUrl: metadataAvatarUrl,
       }}
+      workspaceContext={workspaceContext}
     >
       {children}
     </DashboardShell>

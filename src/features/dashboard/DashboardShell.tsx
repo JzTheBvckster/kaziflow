@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import {
   Breadcrumb,
@@ -32,6 +33,13 @@ import {
 } from "@/src/components/ui/menubar";
 import { ScrollArea } from "@/src/components/ui/scroll-area";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/components/ui/select";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -53,6 +61,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/src/components/ui/avatar";
+import { Badge } from "@/src/components/ui/badge";
 import {
   HoverCard,
   HoverCardContent,
@@ -63,6 +72,8 @@ import { feedItems } from "@/src/features/dashboard/data";
 import { navItems } from "@/src/features/dashboard/navigation";
 import { ThemeProvider } from "@/src/features/dashboard/theme";
 import { showProductionPlaceholder } from "@/src/components/production-placeholder";
+import { switchActiveWorkspace } from "@/src/features/workspaces/actions";
+import type { WorkspaceContext } from "@/src/features/workspaces/types";
 
 export type Profile = {
   name: string;
@@ -73,6 +84,7 @@ export type Profile = {
 
 type DashboardShellProps = {
   initialProfile?: Profile;
+  workspaceContext: WorkspaceContext;
   children: React.ReactNode;
 };
 
@@ -85,13 +97,17 @@ const defaultProfile = {
 
 export default function DashboardShell({
   initialProfile = defaultProfile,
+  workspaceContext,
   children,
 }: DashboardShellProps) {
   return (
     <ThemeProvider>
       <TooltipProvider>
         <SidebarProvider defaultOpen>
-          <DashboardShellContent initialProfile={initialProfile}>
+          <DashboardShellContent
+            initialProfile={initialProfile}
+            workspaceContext={workspaceContext}
+          >
             {children}
           </DashboardShellContent>
         </SidebarProvider>
@@ -103,12 +119,15 @@ export default function DashboardShell({
 
 function DashboardShellContent({
   initialProfile,
+  workspaceContext,
   children,
 }: Required<DashboardShellProps>) {
   const pathname = usePathname() || "/";
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
+  const [isSwitchingWorkspace, startWorkspaceSwitch] = useTransition();
   const initials = getInitials(initialProfile.name, initialProfile.email);
+  const activeWorkspace = workspaceContext.activeWorkspace;
 
   const activePage = useMemo(
     () =>
@@ -129,6 +148,20 @@ function DashboardShellContent({
     router.push(href);
   }
 
+  function handleWorkspaceChange(workspaceId: string) {
+    startWorkspaceSwitch(async () => {
+      const result = await switchActiveWorkspace(workspaceId);
+
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success(result.message);
+      router.refresh();
+    });
+  }
+
   return (
           <main className="neo-shell">
             <Sidebar collapsible="offcanvas" className="neo-sidebar">
@@ -138,7 +171,9 @@ function DashboardShellContent({
                 </div>
                 <div>
                   <p className="font-heading text-xl">KaziFlow</p>
-                  <p className="text-sm">Team operations</p>
+                  <p className="text-sm">
+                    {activeWorkspace?.name || "Create a workspace"}
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -185,14 +220,51 @@ function DashboardShellContent({
                 <SidebarGroup className="neo-sidebar-section">
                   <SidebarGroupLabel>Workspace</SidebarGroupLabel>
                   <SidebarGroupContent>
+                    <div className="neo-sidebar-workspace">
+                      <div className="neo-sidebar-workspace-heading">
+                        <span>Active workspace</span>
+                        {activeWorkspace ? (
+                          <Badge>{activeWorkspace.role}</Badge>
+                        ) : null}
+                      </div>
+                      {workspaceContext.workspaces.length > 0 ? (
+                        <Select
+                          value={activeWorkspace?.id}
+                          onValueChange={handleWorkspaceChange}
+                          disabled={isSwitchingWorkspace}
+                        >
+                          <SelectTrigger aria-label="Active workspace">
+                            <SelectValue placeholder="Choose workspace" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {workspaceContext.workspaces.map((workspace) => (
+                              <SelectItem key={workspace.id} value={workspace.id}>
+                                {workspace.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Button asChild className="w-full">
+                          <Link href="/settings" onClick={closeMobileSidebar}>
+                            <NeoIcon name="add" size={18} /> Create workspace
+                          </Link>
+                        </Button>
+                      )}
+                      {activeWorkspace ? (
+                        <p>{activeWorkspace.memberCount} member workspace</p>
+                      ) : (
+                        <p>Create a workspace to unlock member management.</p>
+                      )}
+                    </div>
                     <div className="neo-sidebar-summary">
                       <div>
-                        <span>Active projects</span>
-                        <strong>12</strong>
+                        <span>Workspaces</span>
+                        <strong>{workspaceContext.workspaces.length}</strong>
                       </div>
                       <div>
-                        <span>Open blockers</span>
-                        <strong>6</strong>
+                        <span>Members here</span>
+                        <strong>{activeWorkspace?.memberCount ?? 0}</strong>
                       </div>
                     </div>
                     <ul className="neo-sidebar-feed">

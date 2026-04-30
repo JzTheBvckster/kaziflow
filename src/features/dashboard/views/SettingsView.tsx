@@ -1,11 +1,11 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import Link from "next/link";
 
+import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
-import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 import {
   Card,
   CardContent,
@@ -13,37 +13,41 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/src/components/ui/form";
 import { Input } from "@/src/components/ui/input";
 import { Switch } from "@/src/components/ui/switch";
-import { Textarea } from "@/src/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/src/components/ui/table";
 
 import { useTheme } from "@/src/features/dashboard/theme";
+import { createWorkspace } from "@/src/features/workspaces/actions";
+import type { WorkspaceContext } from "@/src/features/workspaces/types";
 
-type SettingsValues = {
-  workspaceName: string;
-  notes: string;
-  summaryEmail: boolean;
+type SettingsViewProps = {
+  workspaceContext: WorkspaceContext;
+  workspaceSuccess?: string;
+  workspaceError?: string;
 };
 
-export default function SettingsView() {
+export default function SettingsView({
+  workspaceContext,
+  workspaceSuccess,
+  workspaceError,
+}: SettingsViewProps) {
   const { isDark, setTheme, toggleTheme, palette, palettes, setPalette } = useTheme();
-  const form = useForm<SettingsValues>({
-    defaultValues: {
-      workspaceName: "KaziFlow HQ",
-      notes:
-        "Ship focused work, keep handoffs visible, and unblock people fast.",
-      summaryEmail: true,
-    },
-  });
+  const activeWorkspace = workspaceContext.activeWorkspace;
+  const ownedWorkspaceCount = workspaceContext.workspaces.filter(
+    (workspace) => workspace.role === "owner",
+  ).length;
+  const totalMemberSeats = workspaceContext.workspaces.reduce(
+    (total, workspace) => total + workspace.memberCount,
+    0,
+  );
 
   return (
     <>
@@ -52,129 +56,192 @@ export default function SettingsView() {
           <Badge className="mb-4">Workspace control</Badge>
           <h1>Settings</h1>
           <p>
-            Adjust the workspace identity, theme preference, and daily summary
-            cadence.
+            Create workspaces, review your access, and tune the interface for
+            the way your team works.
           </p>
         </div>
         <div className="neo-hero-actions">
-          <Button variant="neutral" onClick={showProductionPlaceholder}>
-            <NeoIcon name="close" size={20} /> Reset defaults
+          <Button asChild>
+            <Link href="/team">
+              <NeoIcon name="apps" size={20} /> Manage members
+            </Link>
           </Button>
-          <Button onClick={showProductionPlaceholder}>
-            <NeoIcon name="upload" size={20} /> Share settings
-          </Button>
+        </div>
+      </section>
+
+      <section className="neo-section">
+        {workspaceSuccess ? (
+          <Alert>
+            <NeoIcon name="check" size={24} />
+            <AlertTitle>Workspace updated</AlertTitle>
+            <AlertDescription>{workspaceSuccess}</AlertDescription>
+          </Alert>
+        ) : null}
+        {workspaceError ? (
+          <Alert>
+            <NeoIcon name="attention" size={24} />
+            <AlertTitle>Workspace action failed</AlertTitle>
+            <AlertDescription>{workspaceError}</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className="neo-section-header">
+          <div>
+            <h2 className="neo-section-title">Workspace settings</h2>
+            <p className="neo-section-subtitle">
+              Create a workspace and review the workspaces you can access.
+            </p>
+          </div>
+        </div>
+        <div className="neo-metric-strip" aria-label="Workspace summary">
+          <div>
+            <span>Total workspaces</span>
+            <strong>{workspaceContext.workspaces.length}</strong>
+          </div>
+          <div>
+            <span>Owned by you</span>
+            <strong>{ownedWorkspaceCount}</strong>
+          </div>
+          <div>
+            <span>Member seats</span>
+            <strong>{totalMemberSeats}</strong>
+          </div>
+        </div>
+        <div className="neo-grid">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create workspace</CardTitle>
+              <CardDescription>
+                You are added as the owner immediately after creation.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form action={createWorkspace} className="grid gap-4">
+                <label className="neo-field-label">
+                  <span>Workspace name</span>
+                  <Input
+                    name="name"
+                    minLength={2}
+                    maxLength={80}
+                    required
+                    placeholder="Acme Operations"
+                  />
+                  <small>Use the organization, team, or client name people already recognize.</small>
+                </label>
+                <Button type="submit">
+                  <NeoIcon name="add" size={20} /> Create workspace
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Active workspace</CardTitle>
+              <CardDescription>
+                This is the workspace used for Team and member actions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <div className="neo-workspace-focus">
+                <div>
+                  <span>Current</span>
+                  <strong>{activeWorkspace?.name || "No workspace selected"}</strong>
+                </div>
+                <Badge>{activeWorkspace?.role || "No role"}</Badge>
+                <p>
+                  {activeWorkspace
+                    ? `${activeWorkspace.memberCount} member${activeWorkspace.memberCount === 1 ? "" : "s"} can access this workspace.`
+                    : "Create a workspace to start organizing projects and members."}
+                </p>
+              </div>
+              <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-heading">Dark mode</p>
+                  <p className="text-sm">Toggle the whole app theme.</p>
+                </div>
+                <Switch
+                  checked={isDark}
+                  onCheckedChange={(checked) =>
+                    setTheme(checked ? "dark" : "light")
+                  }
+                />
+              </div>
+              <Button onClick={toggleTheme}>
+                {isDark ? "Switch to light" : "Switch to dark"}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </section>
 
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
-            <h2 className="neo-section-title">Workspace settings</h2>
+            <h2 className="neo-section-title">Your workspaces</h2>
             <p className="neo-section-subtitle">
-              Preferences that surface across shared work surfaces.
+              Workspaces are only listed when your profile is a member.
             </p>
           </div>
+          <Badge>{workspaceContext.workspaces.length} total</Badge>
         </div>
-        <div className="neo-grid">
-          <Card className="neo-panel-large">
-            <CardHeader>
-              <CardTitle>Workspace preferences</CardTitle>
-              <CardDescription>
-                Update summary details and daily digest preferences.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form
-                  className="grid gap-5"
-                  onSubmit={form.handleSubmit(showProductionPlaceholder)}
-                >
-                  <FormField
-                    control={form.control}
-                    name="workspaceName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Workspace name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          This appears across shared work surfaces.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Operating note</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="summaryEmail"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-base border-2 border-border bg-secondary-background p-4">
-                        <div>
-                          <FormLabel>Daily summary email</FormLabel>
-                          <FormDescription>
-                            Send one digest at the end of each day.
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-heading">Dark mode</p>
-                      <p className="text-sm">Toggle the whole app theme.</p>
-                    </div>
-                    <Switch
-                      checked={isDark}
-                      onCheckedChange={(checked) =>
-                        setTheme(checked ? "dark" : "light")
+        <Card>
+          <CardHeader>
+            <CardTitle>Workspace access</CardTitle>
+            <CardDescription>
+              The active workspace is used for team membership actions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {workspaceContext.workspaces.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Members</TableHead>
+                    <TableHead>State</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {workspaceContext.workspaces.map((workspace) => (
+                    <TableRow
+                      key={workspace.id}
+                      className={
+                        workspace.id === activeWorkspace?.id
+                          ? "neo-active-row"
+                          : undefined
                       }
-                    />
-                  </div>
-                  <Button type="submit">
-                    <NeoIcon name="check" size={20} /> Save settings
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Theme preview</CardTitle>
-              <CardDescription>
-                Current mode: {isDark ? "dark" : "light"}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              <Button onClick={toggleTheme}>
-                {isDark ? "Switch to light" : "Switch to dark"}
-              </Button>
-              <Button variant="neutral" onClick={showProductionPlaceholder}>
-                View color tokens
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+                    >
+                      <TableCell>
+                        <span className="neo-table-primary">{workspace.name}</span>
+                        <span className="neo-table-secondary">/{workspace.slug}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge>{workspace.role}</Badge>
+                      </TableCell>
+                      <TableCell>{workspace.memberCount}</TableCell>
+                      <TableCell>
+                        {workspace.id === activeWorkspace?.id ? (
+                          <Badge>Active</Badge>
+                        ) : (
+                          <span className="neo-table-secondary">Available</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="neo-empty-state">
+                <NeoIcon name="folder" size={32} />
+                <div>
+                  <h3>No workspaces yet</h3>
+                  <p>Create your first workspace to start adding members.</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </section>
 
       <section className="neo-section">
