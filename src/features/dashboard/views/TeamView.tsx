@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -28,6 +28,13 @@ import {
 } from "@/src/components/ui/collapsible";
 import { Input } from "@/src/components/ui/input";
 import { Progress } from "@/src/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/components/ui/select";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
   Table,
@@ -51,6 +58,8 @@ import type {
   WorkspaceMemberWorkload,
 } from "@/src/features/workspaces/types";
 
+type SortOption = "name" | "role" | "recent";
+
 function getInitials(name: string) {
   return name
     .split(" ")
@@ -58,6 +67,14 @@ function getInitials(name: string) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+function formatRoleLabel(role: string) {
+  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function getMemberName(member: WorkspaceMemberSummary) {
+  return member.profile.fullName || member.profile.email;
 }
 
 function TeamSignalCard({
@@ -102,18 +119,115 @@ export default function TeamView({
   workspaceError,
 }: TeamViewProps) {
   const [panelOpen, setPanelOpen] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<SortOption>("name");
   const activeWorkspace = workspaceContext.activeWorkspace;
   const canAddMembers = activeWorkspace?.role === "owner";
   const ownerCount = members.filter((member) => member.role === "owner").length;
   const unreadNotifications = notifications.filter((item) => !item.readAt);
-  const pendingInvites = invites.filter((invite) => invite.status === "pending");
-  const openTaskCount = workloads.reduce((total, member) => total + member.openTasks, 0);
-  const overdueTaskCount = workloads.reduce((total, member) => total + member.overdueTasks, 0);
-  const assignedTaskCount = workloads.reduce((total, member) => total + member.totalTasks, 0);
+  const pendingInvites = invites.filter(
+    (invite) => invite.status === "pending",
+  );
+  const openTaskCount = workloads.reduce(
+    (total, member) => total + member.openTasks,
+    0,
+  );
+  const overdueTaskCount = workloads.reduce(
+    (total, member) => total + member.overdueTasks,
+    0,
+  );
+  const assignedTaskCount = workloads.reduce(
+    (total, member) => total + member.totalTasks,
+    0,
+  );
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const collator = useMemo(
+    () => new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }),
+    [],
+  );
+  const roleCounts = useMemo(() => {
+    return members.reduce<Record<string, number>>((acc, member) => {
+      acc[member.role] = (acc[member.role] ?? 0) + 1;
+      return acc;
+    }, {});
+  }, [members]);
+  const roleOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const options: string[] = [];
+
+    members.forEach((member) => {
+      if (!seen.has(member.role)) {
+        seen.add(member.role);
+        options.push(member.role);
+      }
+    });
+
+    return options;
+  }, [members]);
+  const filteredMembers = useMemo(() => {
+    let nextMembers = members;
+
+    if (roleFilter !== "all") {
+      nextMembers = nextMembers.filter((member) => member.role === roleFilter);
+    }
+
+    if (normalizedQuery) {
+      nextMembers = nextMembers.filter((member) => {
+        const haystack =
+          `${member.profile.fullName ?? ""} ${member.profile.email ?? ""}`
+            .trim()
+            .toLowerCase();
+        return haystack.includes(normalizedQuery);
+      });
+    }
+
+    const sortedMembers = [...nextMembers];
+
+    if (sortBy === "recent") {
+      sortedMembers.sort(
+        (a, b) => Date.parse(b.joinedAt) - Date.parse(a.joinedAt),
+      );
+    } else if (sortBy === "role") {
+      sortedMembers.sort((a, b) => {
+        const roleOrder = collator.compare(a.role, b.role);
+        if (roleOrder !== 0) {
+          return roleOrder;
+        }
+
+        return collator.compare(getMemberName(a), getMemberName(b));
+      });
+    } else {
+      sortedMembers.sort((a, b) =>
+        collator.compare(getMemberName(a), getMemberName(b)),
+      );
+    }
+
+    return sortedMembers;
+  }, [collator, members, normalizedQuery, roleFilter, sortBy]);
+  const filteredWorkloads = useMemo(() => {
+    if (!normalizedQuery) {
+      return workloads;
+    }
+
+    return workloads.filter((member) => {
+      const haystack = `${member.name} ${member.email ?? ""}`
+        .trim()
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [normalizedQuery, workloads]);
+  const isFiltering = normalizedQuery.length > 0 || roleFilter !== "all";
+  const memberCountLabel = isFiltering
+    ? `${filteredMembers.length} of ${members.length}`
+    : `${members.length}`;
   const completionRate =
     assignedTaskCount > 0
       ? Math.round(
-          (workloads.reduce((total, member) => total + member.completedTasks, 0) /
+          (workloads.reduce(
+            (total, member) => total + member.completedTasks,
+            0,
+          ) /
             assignedTaskCount) *
             100,
         )
@@ -133,7 +247,8 @@ export default function TeamView({
         <div className="neo-hero-actions">
           <Button asChild>
             <a href="#team-notifications">
-              <NeoIcon name="message" size={20} /> {unreadNotifications.length} alerts
+              <NeoIcon name="message" size={20} /> {unreadNotifications.length}{" "}
+              alerts
             </a>
           </Button>
           <Button asChild variant="neutral">
@@ -167,7 +282,7 @@ export default function TeamView({
               {activeWorkspace?.name || "an active workspace"} by email.
             </p>
           </div>
-          <Badge>{members.length} members</Badge>
+          <Badge>{memberCountLabel} members</Badge>
         </div>
         <div className="neo-metric-strip" aria-label="Member summary">
           <div>
@@ -221,7 +336,9 @@ export default function TeamView({
                       disabled={!canAddMembers}
                       placeholder="teammate@example.com"
                     />
-                    <small>The user must have signed in once so their profile exists.</small>
+                    <small>
+                      The user must have signed in once so their profile exists.
+                    </small>
                   </label>
                   <Button type="submit" disabled={!canAddMembers}>
                     <NeoIcon name="mail" size={20} /> Send invite
@@ -258,48 +375,150 @@ export default function TeamView({
                 Membership is scoped to the active workspace.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="grid gap-4">
               {members.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Member</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Role</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {members.map((member) => (
-                      <TableRow key={member.id}>
-                        <TableCell>
-                          <div className="neo-member-cell">
-                            <Avatar>
-                              <AvatarFallback>
-                                {getInitials(
-                                  member.profile.fullName ||
-                                    member.profile.email,
-                                )}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <span className="neo-table-primary">
-                                {member.profile.fullName ||
-                                  member.profile.email}
-                              </span>
-                              <span className="neo-table-secondary">
-                                Joined {new Date(member.joinedAt).toLocaleDateString()}
-                              </span>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>{member.profile.email}</TableCell>
-                        <TableCell>
-                          <Badge>{member.role}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <>
+                  <div className="neo-member-filters">
+                    <div className="neo-member-filter-row">
+                      <label className="neo-field-label">
+                        <span>Find members</span>
+                        <Input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(event) =>
+                            setSearchQuery(event.target.value)
+                          }
+                          placeholder="Search by name or email"
+                          aria-label="Search workspace members"
+                        />
+                      </label>
+                      <label className="neo-field-label">
+                        <span>Role</span>
+                        <Select
+                          value={roleFilter}
+                          onValueChange={setRoleFilter}
+                        >
+                          <SelectTrigger aria-label="Filter members by role">
+                            <SelectValue placeholder="All roles" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">
+                              All roles ({members.length})
+                            </SelectItem>
+                            {roleOptions.map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {formatRoleLabel(role)} ({roleCounts[role] ?? 0}
+                                )
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </label>
+                      <label className="neo-field-label">
+                        <span>Sort by</span>
+                        <Select
+                          value={sortBy}
+                          onValueChange={(value) =>
+                            setSortBy(value as SortOption)
+                          }
+                        >
+                          <SelectTrigger aria-label="Sort members">
+                            <SelectValue placeholder="Sort by" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="name">Name</SelectItem>
+                            <SelectItem value="role">Role</SelectItem>
+                            <SelectItem value="recent">Most recent</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </label>
+                    </div>
+                    <div className="neo-member-filter-meta">
+                      <span>
+                        Showing {filteredMembers.length} of {members.length}{" "}
+                        members
+                      </span>
+                      {isFiltering ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="neutral"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setRoleFilter("all");
+                          }}
+                        >
+                          Clear filters
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                  {filteredMembers.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Member</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Role</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredMembers.map((member) => (
+                          <TableRow key={member.id}>
+                            <TableCell>
+                              <div className="neo-member-cell">
+                                <Avatar>
+                                  <AvatarFallback>
+                                    {getInitials(
+                                      member.profile.fullName ||
+                                        member.profile.email,
+                                    )}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <span className="neo-table-primary">
+                                    {member.profile.fullName ||
+                                      member.profile.email}
+                                  </span>
+                                  <span className="neo-table-secondary">
+                                    Joined{" "}
+                                    {new Date(
+                                      member.joinedAt,
+                                    ).toLocaleDateString()}
+                                  </span>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>{member.profile.email}</TableCell>
+                            <TableCell>
+                              <Badge>{member.role}</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="neo-empty-state">
+                      <NeoIcon name="apps" size={32} />
+                      <div>
+                        <h3>No matches</h3>
+                        <p>Try a different name, email, or role filter.</p>
+                      </div>
+                      {isFiltering ? (
+                        <Button
+                          type="button"
+                          variant="neutral"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setRoleFilter("all");
+                          }}
+                        >
+                          Clear filters
+                        </Button>
+                      ) : null}
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="neo-empty-state">
                   <NeoIcon name="apps" size={32} />
@@ -321,7 +540,8 @@ export default function TeamView({
           <div>
             <h2 className="neo-section-title">Invites and notifications</h2>
             <p className="neo-section-subtitle">
-              Durable invite records and in-app notifications for the active workspace.
+              Durable invite records and in-app notifications for the active
+              workspace.
             </p>
           </div>
         </div>
@@ -329,46 +549,75 @@ export default function TeamView({
           <Card>
             <CardHeader>
               <CardTitle>Team announcement</CardTitle>
-              <CardDescription>Send an in-app notification to every workspace member.</CardDescription>
+              <CardDescription>
+                Send an in-app notification to every workspace member.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {activeWorkspace ? (
                 <form action={sendWorkspaceAnnouncement} className="grid gap-4">
-                  <input type="hidden" name="workspaceId" value={activeWorkspace.id} />
+                  <input
+                    type="hidden"
+                    name="workspaceId"
+                    value={activeWorkspace.id}
+                  />
                   <label className="neo-field-label">
                     <span>Title</span>
-                    <Input name="title" maxLength={100} placeholder="Friday coverage" required />
+                    <Input
+                      name="title"
+                      maxLength={100}
+                      placeholder="Friday coverage"
+                      required
+                    />
                   </label>
                   <label className="neo-field-label">
                     <span>Message</span>
-                    <Textarea name="body" maxLength={600} placeholder="Share the update the team needs." required />
+                    <Textarea
+                      name="body"
+                      maxLength={600}
+                      placeholder="Share the update the team needs."
+                      required
+                    />
                   </label>
                   <Button type="submit">
                     <NeoIcon name="message" size={18} /> Send announcement
                   </Button>
                 </form>
               ) : (
-                <p className="neo-muted-copy">Create a workspace before sending announcements.</p>
+                <p className="neo-muted-copy">
+                  Create a workspace before sending announcements.
+                </p>
               )}
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
               <CardTitle>Email invites</CardTitle>
-              <CardDescription>Pending and historical workspace invites.</CardDescription>
+              <CardDescription>
+                Pending and historical workspace invites.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
-              {invites.length > 0 ? invites.map((invite) => (
-                <div className="neo-workspace-focus" key={invite.id}>
-                  <div>
-                    <span>{invite.status}</span>
-                    <strong>{invite.email}</strong>
-                    <p>Invited by {invite.invitedBy.fullName || invite.invitedBy.email}</p>
+              {invites.length > 0 ? (
+                invites.map((invite) => (
+                  <div className="neo-workspace-focus" key={invite.id}>
+                    <div>
+                      <span>{invite.status}</span>
+                      <strong>{invite.email}</strong>
+                      <p>
+                        Invited by{" "}
+                        {invite.invitedBy.fullName || invite.invitedBy.email}
+                      </p>
+                    </div>
+                    <Badge>
+                      {new Date(invite.createdAt).toLocaleDateString()}
+                    </Badge>
                   </div>
-                  <Badge>{new Date(invite.createdAt).toLocaleDateString()}</Badge>
-                </div>
-              )) : (
-                <p className="neo-muted-copy">No invites have been recorded yet.</p>
+                ))
+              ) : (
+                <p className="neo-muted-copy">
+                  No invites have been recorded yet.
+                </p>
               )}
             </CardContent>
           </Card>
@@ -379,27 +628,39 @@ export default function TeamView({
               <CardDescription>Recent in-app updates for you.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
-              {notifications.length > 0 ? notifications.map((notification) => (
-                <div className="neo-workspace-focus" key={notification.id}>
-                  <div>
-                    <span>{notification.readAt ? "Read" : "Unread"}</span>
-                    <strong>{notification.title}</strong>
-                    <p>{notification.body}</p>
+              {notifications.length > 0 ? (
+                notifications.map((notification) => (
+                  <div className="neo-workspace-focus" key={notification.id}>
+                    <div>
+                      <span>{notification.readAt ? "Read" : "Unread"}</span>
+                      <strong>{notification.title}</strong>
+                      <p>{notification.body}</p>
+                    </div>
+                    <div className="grid gap-2">
+                      <Badge>
+                        {new Date(notification.createdAt).toLocaleDateString()}
+                      </Badge>
+                      {!notification.readAt ? (
+                        <form action={markNotificationRead}>
+                          <input
+                            type="hidden"
+                            name="notificationId"
+                            value={notification.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="redirectPath"
+                            value="/team"
+                          />
+                          <Button size="sm" variant="neutral" type="submit">
+                            <NeoIcon name="check" size={16} /> Mark read
+                          </Button>
+                        </form>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="grid gap-2">
-                    <Badge>{new Date(notification.createdAt).toLocaleDateString()}</Badge>
-                    {!notification.readAt ? (
-                      <form action={markNotificationRead}>
-                        <input type="hidden" name="notificationId" value={notification.id} />
-                        <input type="hidden" name="redirectPath" value="/team" />
-                        <Button size="sm" variant="neutral" type="submit">
-                          <NeoIcon name="check" size={16} /> Mark read
-                        </Button>
-                      </form>
-                    ) : null}
-                  </div>
-                </div>
-              )) : (
+                ))
+              ) : (
                 <p className="neo-muted-copy">No notifications yet.</p>
               )}
             </CardContent>
@@ -417,10 +678,26 @@ export default function TeamView({
           </div>
         </div>
         <div className="neo-grid">
-          <TeamSignalCard label="Pending invites" value={pendingInvites.length} detail="Invite records awaiting acceptance" />
-          <TeamSignalCard label="Unread alerts" value={unreadNotifications.length} detail="Notifications waiting for you" />
-          <TeamSignalCard label="Open tasks" value={openTaskCount} detail="Assigned or unassigned active tasks" />
-          <TeamSignalCard label="Overdue tasks" value={overdueTaskCount} detail="Open tasks past due date" />
+          <TeamSignalCard
+            label="Pending invites"
+            value={pendingInvites.length}
+            detail="Invite records awaiting acceptance"
+          />
+          <TeamSignalCard
+            label="Unread alerts"
+            value={unreadNotifications.length}
+            detail="Notifications waiting for you"
+          />
+          <TeamSignalCard
+            label="Open tasks"
+            value={openTaskCount}
+            detail="Assigned or unassigned active tasks"
+          />
+          <TeamSignalCard
+            label="Overdue tasks"
+            value={overdueTaskCount}
+            detail="Open tasks past due date"
+          />
           <Card>
             <CardHeader>
               <CardTitle>Capacity meter</CardTitle>
@@ -430,7 +707,9 @@ export default function TeamView({
             </CardHeader>
             <CardContent>
               <Progress value={completionRate} className="mt-2" />
-              <p className="mt-3 text-sm">{completionRate}% of tracked task work is complete.</p>
+              <p className="mt-3 text-sm">
+                {completionRate}% of tracked task work is complete.
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -441,47 +720,64 @@ export default function TeamView({
           <div>
             <h2 className="neo-section-title">Active members</h2>
             <p className="neo-section-subtitle">
-              Workload cards from the active workspace.
+              {normalizedQuery
+                ? "Filtered by the member search above."
+                : "Workload cards from the active workspace."}
             </p>
           </div>
         </div>
-        {workloads.length > 0 ? (
-        <div className="neo-grid">
-          {workloads.map((member) => (
-            <Card key={member.profileId || "unassigned"}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div>{member.name}</div>
-                    <p className="text-sm text-foreground/70">{member.email || "No assignee"}</p>
-                  </div>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-2">
-                <Badge>{member.openTasks} open</Badge>
-                <p className="text-sm">{member.completedTasks} completed · {member.overdueTasks} overdue</p>
-                <Progress
-                  value={
-                    member.totalTasks > 0
-                      ? Math.round((member.completedTasks / member.totalTasks) * 100)
-                      : 0
-                  }
-                />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {filteredWorkloads.length > 0 ? (
+          <div className="neo-grid">
+            {filteredWorkloads.map((member) => (
+              <Card key={member.profileId || "unassigned"}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-3">
+                    <Avatar>
+                      <AvatarFallback>
+                        {getInitials(member.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div>{member.name}</div>
+                      <p className="text-sm text-foreground/70">
+                        {member.email || "No assignee"}
+                      </p>
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-2">
+                  <Badge>{member.openTasks} open</Badge>
+                  <p className="text-sm">
+                    {member.completedTasks} completed · {member.overdueTasks}{" "}
+                    overdue
+                  </p>
+                  <Progress
+                    value={
+                      member.totalTasks > 0
+                        ? Math.round(
+                            (member.completedTasks / member.totalTasks) * 100,
+                          )
+                        : 0
+                    }
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         ) : (
           <Card>
             <CardContent className="pt-6">
               <div className="neo-empty-state">
                 <NeoIcon name="apps" size={32} />
                 <div>
-                  <h3>No task load yet</h3>
-                  <p>Assign tasks to members to see their workload cards.</p>
+                  <h3>
+                    {workloads.length > 0 ? "No matches" : "No task load yet"}
+                  </h3>
+                  <p>
+                    {workloads.length > 0
+                      ? "Adjust the member search above to see workload cards."
+                      : "Assign tasks to members to see their workload cards."}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -554,21 +850,32 @@ export default function TeamView({
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
-              {unreadNotifications.length > 0 ? unreadNotifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className="flex flex-col items-stretch gap-3 rounded-base border-2 border-border bg-secondary-background p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="text-sm">{notification.title}</span>
-                  <form action={markNotificationRead}>
-                    <input type="hidden" name="notificationId" value={notification.id} />
-                    <input type="hidden" name="redirectPath" value="/team" />
-                    <Button size="sm" variant="neutral" className="sm:w-auto" type="submit">
-                      <NeoIcon name="check" size={18} /> Mark read
-                    </Button>
-                  </form>
-                </div>
-              )) : (
+              {unreadNotifications.length > 0 ? (
+                unreadNotifications.map((notification) => (
+                  <div
+                    key={notification.id}
+                    className="flex flex-col items-stretch gap-3 rounded-base border-2 border-border bg-secondary-background p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="text-sm">{notification.title}</span>
+                    <form action={markNotificationRead}>
+                      <input
+                        type="hidden"
+                        name="notificationId"
+                        value={notification.id}
+                      />
+                      <input type="hidden" name="redirectPath" value="/team" />
+                      <Button
+                        size="sm"
+                        variant="neutral"
+                        className="sm:w-auto"
+                        type="submit"
+                      >
+                        <NeoIcon name="check" size={18} /> Mark read
+                      </Button>
+                    </form>
+                  </div>
+                ))
+              ) : (
                 <p className="neo-muted-copy">No unread notification queue.</p>
               )}
             </CardContent>

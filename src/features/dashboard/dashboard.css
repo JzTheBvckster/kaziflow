@@ -46,6 +46,13 @@
   gap: 0.35rem;
 }
 
+.neo-sidebar [data-sidebar="menu-button"][data-active="true"] {
+  background: var(--main);
+  color: var(--main-foreground);
+  outline: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
 .neo-sidebar-workspace {
   display: grid;
   gap: 0.65rem;
@@ -801,6 +808,31 @@
   gap: 0.75rem;
 }
 
+.neo-member-filters {
+  display: grid;
+  gap: 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.75rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-member-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.neo-member-filter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
 .neo-palette-grid {
   display: grid;
   gap: 1.25rem;
@@ -1021,6 +1053,10 @@
   }
 
   .neo-metric-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .neo-member-filter-row {
     grid-template-columns: 1fr;
   }
 

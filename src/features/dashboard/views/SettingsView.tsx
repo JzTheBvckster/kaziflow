@@ -47,7 +47,8 @@ export default function SettingsView({
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
-  const { isDark, setTheme, toggleTheme, palette, palettes, setPalette, isSaving } = useTheme();
+  const { isDark, setTheme, palette, palettes, setPalette, isSaving } =
+    useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
   const ownedWorkspaceCount = workspaceContext.workspaces.filter(
     (workspace) => workspace.role === "owner",
@@ -133,7 +134,10 @@ export default function SettingsView({
                     required
                     placeholder="Acme Operations"
                   />
-                  <small>Use the organization, team, or client name people already recognize.</small>
+                  <small>
+                    Use the organization, team, or client name people already
+                    recognize.
+                  </small>
                 </label>
                 <Button type="submit">
                   <NeoIcon name="add" size={20} /> Create workspace
@@ -153,7 +157,9 @@ export default function SettingsView({
               <div className="neo-workspace-focus">
                 <div>
                   <span>Current</span>
-                  <strong>{activeWorkspace?.name || "No workspace selected"}</strong>
+                  <strong>
+                    {activeWorkspace?.name || "No workspace selected"}
+                  </strong>
                 </div>
                 <Badge>{activeWorkspace?.role || "No role"}</Badge>
                 <p>
@@ -162,24 +168,6 @@ export default function SettingsView({
                     : "Create a workspace to start organizing projects and members."}
                 </p>
               </div>
-              <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-heading">Dark mode</p>
-                  <p className="text-sm">Saved to your profile for every device.</p>
-                </div>
-                <Switch
-                  checked={isDark}
-                  onCheckedChange={(checked) =>
-                    setTheme(checked ? "dark" : "light")
-                  }
-                />
-              </div>
-              <Button onClick={toggleTheme}>
-                {isDark ? "Switch to light" : "Switch to dark"}
-              </Button>
-              <p className="neo-section-subtitle">
-                {isSaving ? "Saving theme preference..." : "Theme preference syncs from the database when you sign in."}
-              </p>
             </CardContent>
           </Card>
         </div>
@@ -224,8 +212,12 @@ export default function SettingsView({
                       }
                     >
                       <TableCell>
-                        <span className="neo-table-primary">{workspace.name}</span>
-                        <span className="neo-table-secondary">/{workspace.slug}</span>
+                        <span className="neo-table-primary">
+                          {workspace.name}
+                        </span>
+                        <span className="neo-table-secondary">
+                          /{workspace.slug}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <Badge>{workspace.role}</Badge>
@@ -255,7 +247,7 @@ export default function SettingsView({
         </Card>
       </section>
 
-      <section className="neo-section">
+      <section className="neo-section" id="appearance">
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Theme palette</h2>
@@ -264,6 +256,35 @@ export default function SettingsView({
             </p>
           </div>
         </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Appearance</CardTitle>
+            <CardDescription>
+              Theme preferences sync with your profile across devices.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-heading">Dark mode</p>
+                <p className="text-sm">
+                  Saved to your profile for every device.
+                </p>
+              </div>
+              <Switch
+                checked={isDark}
+                onCheckedChange={(checked) =>
+                  setTheme(checked ? "dark" : "light")
+                }
+              />
+            </div>
+            <p className="neo-section-subtitle">
+              {isSaving
+                ? "Saving theme preference..."
+                : "Theme preference syncs from the database when you sign in."}
+            </p>
+          </CardContent>
+        </Card>
         <div className="neo-palette-grid">
           {palettes.map((option) => (
             <button
@@ -301,7 +322,8 @@ export default function SettingsView({
           <div>
             <h2 className="neo-section-title">Templates and notifications</h2>
             <p className="neo-section-subtitle">
-              Project templates saved from project pages and recent account alerts.
+              Project templates saved from project pages and recent account
+              alerts.
             </p>
           </div>
         </div>
@@ -309,39 +331,53 @@ export default function SettingsView({
           <Card>
             <CardHeader>
               <CardTitle>Project templates</CardTitle>
-              <CardDescription>Reusable project starting points.</CardDescription>
+              <CardDescription>
+                Reusable project starting points.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
-              {templates.length > 0 ? templates.map((template) => (
-                <div className="neo-workspace-focus" key={template.id}>
-                  <div>
-                    <span>{template.taskCount} tasks</span>
-                    <strong>{template.name}</strong>
-                    <p>{template.description || "No description."}</p>
+              {templates.length > 0 ? (
+                templates.map((template) => (
+                  <div className="neo-workspace-focus" key={template.id}>
+                    <div>
+                      <span>{template.taskCount} tasks</span>
+                      <strong>{template.name}</strong>
+                      <p>{template.description || "No description."}</p>
+                    </div>
+                    <Badge>
+                      {new Date(template.createdAt).toLocaleDateString()}
+                    </Badge>
                   </div>
-                  <Badge>{new Date(template.createdAt).toLocaleDateString()}</Badge>
-                </div>
-              )) : (
-                <p className="neo-muted-copy">Save a project as a template from its detail page.</p>
+                ))
+              ) : (
+                <p className="neo-muted-copy">
+                  Save a project as a template from its detail page.
+                </p>
               )}
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
               <CardTitle>Notifications</CardTitle>
-              <CardDescription>Recent updates tied to your profile.</CardDescription>
+              <CardDescription>
+                Recent updates tied to your profile.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
-              {notifications.length > 0 ? notifications.map((notification) => (
-                <div className="neo-workspace-focus" key={notification.id}>
-                  <div>
-                    <span>{notification.readAt ? "Read" : "Unread"}</span>
-                    <strong>{notification.title}</strong>
-                    <p>{notification.body}</p>
+              {notifications.length > 0 ? (
+                notifications.map((notification) => (
+                  <div className="neo-workspace-focus" key={notification.id}>
+                    <div>
+                      <span>{notification.readAt ? "Read" : "Unread"}</span>
+                      <strong>{notification.title}</strong>
+                      <p>{notification.body}</p>
+                    </div>
+                    <Badge>
+                      {new Date(notification.createdAt).toLocaleDateString()}
+                    </Badge>
                   </div>
-                  <Badge>{new Date(notification.createdAt).toLocaleDateString()}</Badge>
-                </div>
-              )) : (
+                ))
+              ) : (
                 <p className="neo-muted-copy">No notifications yet.</p>
               )}
             </CardContent>

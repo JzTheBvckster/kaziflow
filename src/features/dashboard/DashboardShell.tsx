@@ -176,258 +176,251 @@ function DashboardShellContent({
   }
 
   return (
-          <main className="neo-shell">
-            <Sidebar collapsible="offcanvas" className="neo-sidebar">
-              <SidebarHeader className="neo-brand">
-                <div className="neo-logo">
-                  <NeoIcon name="letterK" size={54} className="neo-logo-icon" />
+    <main className="neo-shell">
+      <Sidebar collapsible="offcanvas" className="neo-sidebar">
+        <SidebarHeader className="neo-brand">
+          <div className="neo-logo">
+            <NeoIcon name="letterK" size={54} className="neo-logo-icon" />
+          </div>
+          <div>
+            <p className="font-heading text-xl">KaziFlow</p>
+            <p className="text-sm">
+              {activeWorkspace?.name || "Create a workspace"}
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="icon"
+            variant="neutral"
+            className="neo-sidebar-close md:hidden"
+            aria-label="Close menu"
+            onClick={closeMobileSidebar}
+          >
+            <NeoIcon name="close" size={18} />
+          </Button>
+        </SidebarHeader>
+
+        <SidebarContent>
+          <SidebarGroup className="neo-sidebar-section">
+            <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="neo-sidebar-menu">
+                {navItems.map((item) => {
+                  const isActive =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.href);
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.label}
+                      >
+                        <Link
+                          href={item.href}
+                          onClick={closeMobileSidebar}
+                          aria-current={isActive ? "page" : undefined}
+                        >
+                          <NeoIcon name={item.icon} size={20} />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup className="neo-sidebar-section">
+            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <div className="neo-sidebar-workspace">
+                <div className="neo-sidebar-workspace-heading">
+                  <span>Active workspace</span>
+                  {activeWorkspace ? (
+                    <Badge>{activeWorkspace.role}</Badge>
+                  ) : null}
+                </div>
+                {workspaceContext.workspaces.length > 0 ? (
+                  <Select
+                    value={activeWorkspace?.id}
+                    onValueChange={handleWorkspaceChange}
+                    disabled={isSwitchingWorkspace}
+                  >
+                    <SelectTrigger aria-label="Active workspace">
+                      <SelectValue placeholder="Choose workspace" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {workspaceContext.workspaces.map((workspace) => (
+                        <SelectItem key={workspace.id} value={workspace.id}>
+                          {workspace.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Button asChild className="neo-sidebar-create w-full">
+                    <Link href="/settings" onClick={closeMobileSidebar}>
+                      <NeoIcon name="add" size={18} /> Create workspace
+                    </Link>
+                  </Button>
+                )}
+                {activeWorkspace ? (
+                  <p>{activeWorkspace.memberCount} member workspace</p>
+                ) : (
+                  <p>Create a workspace to unlock member management.</p>
+                )}
+              </div>
+              <div className="neo-sidebar-summary">
+                <div>
+                  <span>Workspaces</span>
+                  <strong>{workspaceContext.workspaces.length}</strong>
                 </div>
                 <div>
-                  <p className="font-heading text-xl">KaziFlow</p>
-                  <p className="text-sm">
-                    {activeWorkspace?.name || "Create a workspace"}
-                  </p>
+                  <span>Members here</span>
+                  <strong>{activeWorkspace?.memberCount ?? 0}</strong>
                 </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="neutral"
-                  className="neo-sidebar-close md:hidden"
-                  aria-label="Close menu"
-                  onClick={closeMobileSidebar}
-                >
-                  <NeoIcon name="close" size={18} />
+              </div>
+              <ul className="neo-sidebar-feed">
+                {feedItems.slice(0, 3).map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+
+        <SidebarFooter>
+          <HoverCard>
+            <HoverCardTrigger asChild>
+              <button className="neo-profile">
+                <Avatar>
+                  <AvatarImage
+                    src={
+                      initialProfile.avatarUrl ||
+                      "/icons/neubrutalism/letter-a.svg"
+                    }
+                    alt={initialProfile.name}
+                  />
+                  <AvatarFallback>{initials}</AvatarFallback>
+                </Avatar>
+                <span>
+                  <strong>{initialProfile.name}</strong>
+                  <small>{initialProfile.role}</small>
+                </span>
+              </button>
+            </HoverCardTrigger>
+            <HoverCardContent>
+              <p className="font-heading">{initialProfile.email}</p>
+              <p className="text-sm">Authenticated workspace session.</p>
+            </HoverCardContent>
+          </HoverCard>
+          <form
+            action="/logout"
+            method="post"
+            className="neo-sidebar-logout-form"
+            onSubmit={closeMobileSidebar}
+          >
+            <Button
+              type="submit"
+              variant="neutral"
+              className="neo-sidebar-logout"
+            >
+              <NeoIcon name="exit" size={18} /> Logout
+            </Button>
+          </form>
+        </SidebarFooter>
+      </Sidebar>
+
+      <section className="neo-stage">
+        <header className="neo-topbar">
+          <div className="neo-topbar-left">
+            <SidebarTrigger className="neo-sidebar-trigger lg:hidden">
+              <NeoIcon name="menu" size={20} />
+              <span>Menu</span>
+            </SidebarTrigger>
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link href="/">KaziFlow</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>{activePage.label}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
+
+          <div className="neo-actions">
+            <Menubar>
+              <MenubarMenu>
+                <MenubarTrigger>
+                  <NeoIcon name="apps" size={18} />
+                  <span className="neo-command-label">Command</span>
+                </MenubarTrigger>
+                <MenubarContent>
+                  <MenubarItem onClick={showProductionPlaceholder}>
+                    New task
+                  </MenubarItem>
+                  <MenubarItem onClick={() => goTo("/projects")}>
+                    Open projects
+                  </MenubarItem>
+                  <MenubarSeparator />
+                  <MenubarItem onClick={() => goTo("/settings")}>
+                    Settings
+                  </MenubarItem>
+                </MenubarContent>
+              </MenubarMenu>
+            </Menubar>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="neutral" aria-label="Account menu">
+                  <NeoIcon name="menu" size={20} />
                 </Button>
-              </SidebarHeader>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{initialProfile.name}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => goTo("/settings")}>
+                  Settings
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
 
-              <SidebarContent>
-                <SidebarGroup className="neo-sidebar-section">
-                  <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu className="neo-sidebar-menu">
-                      {navItems.map((item) => {
-                        const isActive =
-                          item.href === "/"
-                            ? pathname === "/"
-                            : pathname.startsWith(item.href);
+        <ScrollArea className="neo-scroll">
+          <div className="neo-page">{children}</div>
+        </ScrollArea>
 
-                        return (
-                          <SidebarMenuItem key={item.href}>
-                            <SidebarMenuButton
-                              asChild
-                              isActive={isActive}
-                              tooltip={item.label}
-                            >
-                              <Link href={item.href} onClick={closeMobileSidebar}>
-                                <NeoIcon name={item.icon} size={20} />
-                                <span>{item.label}</span>
-                              </Link>
-                            </SidebarMenuButton>
-                          </SidebarMenuItem>
-                        );
-                      })}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-
-                <SidebarGroup className="neo-sidebar-section">
-                  <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <div className="neo-sidebar-workspace">
-                      <div className="neo-sidebar-workspace-heading">
-                        <span>Active workspace</span>
-                        {activeWorkspace ? (
-                          <Badge>{activeWorkspace.role}</Badge>
-                        ) : null}
-                      </div>
-                      {workspaceContext.workspaces.length > 0 ? (
-                        <Select
-                          value={activeWorkspace?.id}
-                          onValueChange={handleWorkspaceChange}
-                          disabled={isSwitchingWorkspace}
-                        >
-                          <SelectTrigger aria-label="Active workspace">
-                            <SelectValue placeholder="Choose workspace" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {workspaceContext.workspaces.map((workspace) => (
-                              <SelectItem key={workspace.id} value={workspace.id}>
-                                {workspace.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Button asChild className="neo-sidebar-create w-full">
-                          <Link href="/settings" onClick={closeMobileSidebar}>
-                            <NeoIcon name="add" size={18} /> Create workspace
-                          </Link>
-                        </Button>
-                      )}
-                      {activeWorkspace ? (
-                        <p>{activeWorkspace.memberCount} member workspace</p>
-                      ) : (
-                        <p>Create a workspace to unlock member management.</p>
-                      )}
-                    </div>
-                    <div className="neo-sidebar-summary">
-                      <div>
-                        <span>Workspaces</span>
-                        <strong>{workspaceContext.workspaces.length}</strong>
-                      </div>
-                      <div>
-                        <span>Members here</span>
-                        <strong>{activeWorkspace?.memberCount ?? 0}</strong>
-                      </div>
-                    </div>
-                    <ul className="neo-sidebar-feed">
-                      {feedItems.slice(0, 3).map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-              </SidebarContent>
-
-              <SidebarFooter>
-                <HoverCard>
-                  <HoverCardTrigger asChild>
-                    <button className="neo-profile">
-                      <Avatar>
-                        <AvatarImage
-                          src={
-                            initialProfile.avatarUrl ||
-                            "/icons/neubrutalism/letter-a.svg"
-                          }
-                          alt={initialProfile.name}
-                        />
-                        <AvatarFallback>{initials}</AvatarFallback>
-                      </Avatar>
-                      <span>
-                        <strong>{initialProfile.name}</strong>
-                        <small>{initialProfile.role}</small>
-                      </span>
-                    </button>
-                  </HoverCardTrigger>
-                  <HoverCardContent>
-                    <p className="font-heading">{initialProfile.email}</p>
-                    <p className="text-sm">Authenticated workspace session.</p>
-                  </HoverCardContent>
-                </HoverCard>
-                <form
-                  action="/logout"
-                  method="post"
-                  className="neo-sidebar-logout-form"
-                  onSubmit={closeMobileSidebar}
-                >
-                  <Button
-                    type="submit"
-                    variant="neutral"
-                    className="neo-sidebar-logout"
-                  >
-                    <NeoIcon name="exit" size={18} /> Logout
-                  </Button>
-                </form>
-              </SidebarFooter>
-            </Sidebar>
-
-            <section className="neo-stage">
-              <header className="neo-topbar">
-                <div className="neo-topbar-left">
-                  <SidebarTrigger className="neo-sidebar-trigger lg:hidden">
-                    <NeoIcon name="menu" size={20} />
-                    <span>Menu</span>
-                  </SidebarTrigger>
-                  <Breadcrumb>
-                    <BreadcrumbList>
-                      <BreadcrumbItem>
-                        <BreadcrumbLink asChild>
-                          <Link href="/">KaziFlow</Link>
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                      <BreadcrumbSeparator />
-                      <BreadcrumbItem>
-                        <BreadcrumbPage>{activePage.label}</BreadcrumbPage>
-                      </BreadcrumbItem>
-                    </BreadcrumbList>
-                  </Breadcrumb>
-                </div>
-
-                <div className="neo-actions">
-                  <Menubar>
-                    <MenubarMenu>
-                      <MenubarTrigger>
-                        <NeoIcon name="apps" size={18} />
-                        <span className="neo-command-label">Command</span>
-                      </MenubarTrigger>
-                      <MenubarContent>
-                        <MenubarItem
-                          onClick={showProductionPlaceholder}
-                        >
-                          New task
-                        </MenubarItem>
-                        <MenubarItem onClick={() => goTo("/projects")}>
-                          Open projects
-                        </MenubarItem>
-                        <MenubarSeparator />
-                        <MenubarItem onClick={() => goTo("/settings")}>
-                          Settings
-                        </MenubarItem>
-                      </MenubarContent>
-                    </MenubarMenu>
-                  </Menubar>
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        size="icon"
-                        variant="neutral"
-                        aria-label="Account menu"
-                      >
-                        <NeoIcon name="menu" size={20} />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>
-                        {initialProfile.name}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => goTo("/settings")}>
-                        Settings
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </header>
-
-              <ScrollArea className="neo-scroll">
-                <div className="neo-page">{children}</div>
-              </ScrollArea>
-
-              <footer className="neo-footer">
-                <span>Copyright 2026 KaziFlow</span>
-                <nav className="neo-footer-links" aria-label="Footer links">
-                  {["Privacy", "Terms", "Support", "Status"].map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={showProductionPlaceholder}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </nav>
-              </footer>
-            </section>
-          </main>
+        <footer className="neo-footer">
+          <span>Copyright 2026 KaziFlow</span>
+          <nav className="neo-footer-links" aria-label="Footer links">
+            {["Privacy", "Terms", "Support", "Status"].map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={showProductionPlaceholder}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+        </footer>
+      </section>
+    </main>
   );
 }
 
 function getInitials(name: string, email: string) {
-  const nameParts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const nameParts = name.trim().split(/\s+/).filter(Boolean);
 
   if (nameParts.length > 0) {
     return nameParts
