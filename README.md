@@ -89,6 +89,17 @@ The default local app URL is `http://localhost:3000`.
 | `pnpm start` | Start the production server after a build |
 | `pnpm prisma:generate` | Regenerate Prisma Client |
 | `pnpm prisma:migrate` | Create and apply a development migration |
+| `pnpm prisma:deploy` | Apply committed migrations in production |
+
+## Deployment Notes
+
+Before deploying a version that uses Prisma models, make sure the target database has the committed migrations applied:
+
+```bash
+pnpm prisma:deploy
+```
+
+On Vercel, run this against the production Supabase database before or during deployment. The app expects the initial migration in `prisma/migrations/20260430061000_initial_schema` to have created `Profile`, `Workspace`, `WorkspaceMember`, `Project`, and `Task`. If those tables are missing, Prisma will raise `P2021` errors such as `The table public.Profile does not exist`.
 
 ## Architecture
 
