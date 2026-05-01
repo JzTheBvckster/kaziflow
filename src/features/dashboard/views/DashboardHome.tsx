@@ -187,10 +187,8 @@ export default function DashboardHome({
                       ? "/projects?view=overdue"
                       : "/projects"
               }
-              className="block h-full"
-              style={{ textDecoration: "none", color: "inherit" }}
             >
-              <Card className="h-full cursor-pointer hover:opacity-80 transition-opacity">
+              <Card className="cursor-pointer hover:opacity-80 transition-opacity">
                 <CardHeader>
                   <CardTitle>{metric.label}</CardTitle>
                   <NeoIcon name={metricIcons[metric.key]} size={28} />
@@ -218,36 +216,32 @@ export default function DashboardHome({
               .filter((n) => !n.invite)
               .slice(0, 5)
               .map((notification) => (
-                <Link
+                <Card
                   key={notification.id}
-                  href="/team#team-notifications"
-                  className="block"
-                  style={{ textDecoration: "none", color: "inherit" }}
+                  className="border-l-4 border-l-main"
                 >
-                  <Card className="border-l-4 border-l-main cursor-pointer hover:opacity-80 transition-opacity">
-                    <CardContent className="pt-4 pb-4">
-                      <div className="flex justify-between items-start gap-4">
-                        <div className="flex-1">
-                          <p className="font-medium text-sm">
-                            {notification.title}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {notification.body}
-                          </p>
-                        </div>
-                        <Badge
-                          variant="neutral"
-                          className="text-xs whitespace-nowrap"
-                        >
-                          {new Date(notification.createdAt).toLocaleDateString(
-                            undefined,
-                            { month: "short", day: "numeric" },
-                          )}
-                        </Badge>
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {notification.body}
+                        </p>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                      <Badge
+                        variant="neutral"
+                        className="text-xs whitespace-nowrap"
+                      >
+                        {new Date(notification.createdAt).toLocaleDateString(
+                          undefined,
+                          { month: "short", day: "numeric" },
+                        )}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
           </div>
         </section>
@@ -324,32 +318,28 @@ export default function DashboardHome({
           {overview.tasksPerMember.length > 0 ? (
             <div className="neo-member-load-grid">
               {overview.tasksPerMember.map((member) => (
-                <Link
-                  href="/team"
+                <article
+                  className="neo-member-load-card"
                   key={member.memberId || "unassigned"}
-                  className="block h-full"
-                  style={{ textDecoration: "none", color: "inherit" }}
                 >
-                  <article className="neo-member-load-card h-full cursor-pointer hover:opacity-80 transition-opacity">
-                    <div className="neo-member-load-header">
-                      <div>
-                        <h3>{member.name}</h3>
-                        {member.email ? <p>{member.email}</p> : null}
-                      </div>
-                      <Badge>{member.totalTasks} total</Badge>
+                  <div className="neo-member-load-header">
+                    <div>
+                      <h3>{member.name}</h3>
+                      {member.email ? <p>{member.email}</p> : null}
                     </div>
-                    <div className="neo-member-load-metrics">
-                      <div>
-                        <span>Open</span>
-                        <strong>{member.openTasks}</strong>
-                      </div>
-                      <div>
-                        <span>Done</span>
-                        <strong>{member.completedTasks}</strong>
-                      </div>
+                    <Badge>{member.totalTasks} total</Badge>
+                  </div>
+                  <div className="neo-member-load-metrics">
+                    <div>
+                      <span>Open</span>
+                      <strong>{member.openTasks}</strong>
                     </div>
-                  </article>
-                </Link>
+                    <div>
+                      <span>Done</span>
+                      <strong>{member.completedTasks}</strong>
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
           ) : (
