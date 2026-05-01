@@ -417,6 +417,17 @@
   gap: 0.5rem;
 }
 
+.neo-view-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.35fr);
+  gap: 0.75rem;
+  align-items: end;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.85rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
 .neo-project-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -455,6 +466,28 @@
 .neo-task-meta {
   font-size: 0.9rem;
   line-height: 1.45;
+}
+
+.neo-project-card-signal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.neo-project-card-signal span,
+.neo-count-badge,
+.neo-status-badge,
+.neo-priority-badge,
+.neo-due-badge {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+}
+
+.neo-project-card-signal span {
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
 }
 
 .neo-project-card-meta,
@@ -540,6 +573,40 @@
 .neo-task-list {
   display: grid;
   gap: 1rem;
+}
+
+.neo-priority-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.neo-priority-strip > div {
+  display: grid;
+  gap: 0.2rem;
+  min-height: 5rem;
+  align-content: center;
+  border: 2px solid var(--border);
+  background: var(--secondary-background);
+  padding: 0.9rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.neo-priority-strip span {
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.neo-priority-strip strong {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.neo-priority-strip p {
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .neo-member-load-grid {
@@ -649,9 +716,18 @@
 .neo-kanban-card {
   display: grid;
   gap: 0.45rem;
-  cursor: grab;
   background: var(--background);
   box-shadow: 2px 2px 0 var(--border);
+  touch-action: manipulation;
+}
+
+.neo-kanban-card.is-draggable {
+  cursor: grab;
+}
+
+.neo-kanban-card.is-locked {
+  cursor: not-allowed;
+  opacity: 0.78;
 }
 
 .neo-kanban-card strong,
@@ -809,6 +885,66 @@
 .neo-date-clear {
   margin-top: 0.75rem;
   width: 100%;
+}
+
+.neo-task-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.neo-task-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.45rem;
+  background: var(--primary);
+  border-right: 2px solid var(--border);
+}
+
+.neo-task-card.is-overdue::before {
+  background: var(--danger);
+}
+
+.neo-task-card.is-due-soon::before {
+  background: var(--accent);
+}
+
+.neo-task-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.neo-status-badge.is-done {
+  background: var(--success);
+  color: var(--foreground);
+}
+
+.neo-status-badge.is-blocked,
+.neo-priority-badge.is-urgent,
+.neo-due-badge.is-overdue {
+  background: var(--danger);
+  color: var(--foreground);
+}
+
+.neo-status-badge.is-in-review,
+.neo-priority-badge.is-high,
+.neo-due-badge.is-due-soon {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.neo-status-badge.is-in-progress,
+.neo-priority-badge.is-medium {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.neo-priority-badge.is-low,
+.neo-due-badge {
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .neo-active-row {
@@ -1065,6 +1201,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .neo-priority-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .neo-panel-large {
     grid-column: auto;
   }
@@ -1107,7 +1247,8 @@
   .neo-project-overview,
   .neo-task-controls,
   .neo-task-support-grid,
-  .neo-resource-grid {
+  .neo-resource-grid,
+  .neo-view-toolbar {
     grid-template-columns: 1fr;
   }
 
@@ -1121,6 +1262,10 @@
   }
 
   .neo-metric-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .neo-priority-strip {
     grid-template-columns: 1fr;
   }
 

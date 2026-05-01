@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import {
@@ -60,7 +61,31 @@ export default function ProjectsView({
   projectSuccess,
   projectError,
 }: ProjectsViewProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"recent" | "name" | "tasks">("recent");
   const totalTasks = projects.reduce((total, project) => total + project.taskCount, 0);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleProjects = useMemo(() => {
+    const filteredProjects = normalizedQuery
+      ? projects.filter((project) =>
+          `${project.title} ${project.description || ""}`
+            .toLowerCase()
+            .includes(normalizedQuery),
+        )
+      : projects;
+
+    return [...filteredProjects].sort((a, b) => {
+      if (sortBy === "name") {
+        return a.title.localeCompare(b.title);
+      }
+
+      if (sortBy === "tasks") {
+        return b.taskCount - a.taskCount || a.title.localeCompare(b.title);
+      }
+
+      return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+    });
+  }, [normalizedQuery, projects, sortBy]);
 
   return (
     <>
@@ -122,18 +147,55 @@ export default function ProjectsView({
               Active projects in the selected workspace.
             </p>
           </div>
+          <Badge>{visibleProjects.length} shown</Badge>
         </div>
 
         {projects.length > 0 ? (
+          <>
+          <div className="neo-view-toolbar" aria-label="Project list controls">
+            <label className="neo-field-label">
+              <span>Find Project</span>
+              <Input
+                type="search"
+                name="projectSearch"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search name or description…"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+            <label className="neo-field-label">
+              <span>Sort</span>
+              <select
+                className="neo-native-select"
+                name="projectSort"
+                value={sortBy}
+                onChange={(event) =>
+                  setSortBy(event.target.value as "recent" | "name" | "tasks")
+                }
+              >
+                <option value="recent">Recently updated</option>
+                <option value="name">Project name</option>
+                <option value="tasks">Most tasks</option>
+              </select>
+            </label>
+          </div>
           <div className="neo-project-card-grid">
-            {projects.map((project) => (
+            {visibleProjects.map((project) => (
               <article className="neo-project-card" key={project.id}>
                 <div className="neo-project-card-header">
                   <div>
                     <h3>{project.title}</h3>
                     <p>{project.description || "No description yet."}</p>
                   </div>
-                  <Badge>{project.taskCount} task{project.taskCount === 1 ? "" : "s"}</Badge>
+                  <Badge className={project.taskCount > 0 ? "neo-count-badge" : ""}>
+                    {project.taskCount} task{project.taskCount === 1 ? "" : "s"}
+                  </Badge>
+                </div>
+                <div className="neo-project-card-signal">
+                  <span>Updated {formatRelativeDate(project.updatedAt)}</span>
+                  <span>{project.taskCount > 0 ? "Work in motion" : "Ready for tasks"}</span>
                 </div>
                 <div className="neo-project-card-meta">
                   <span>Updated {formatDate(project.updatedAt)}</span>
@@ -159,6 +221,23 @@ export default function ProjectsView({
               </article>
             ))}
           </div>
+          {visibleProjects.length === 0 ? (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="neo-empty-state">
+                  <NeoIcon name="filters" size={32} />
+                  <div>
+                    <h3>No matching projects</h3>
+                    <p>Adjust the search to find a project in this workspace.</p>
+                  </div>
+                  <Button type="button" variant="neutral" onClick={() => setSearchQuery("")}>
+                    Clear Search
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+          </>
         ) : (
           <Card>
             <CardHeader>
@@ -310,7 +389,8 @@ function ProjectFields({ project }: { project?: ProjectSummary }) {
           id={project ? `project-title-${project.id}` : "project-title"}
           name="title"
           defaultValue={project?.title}
-          placeholder="Client onboarding"
+          placeholder="Client onboarding…"
+          autoComplete="off"
           required
           minLength={2}
           maxLength={120}
@@ -330,7 +410,7 @@ function ProjectFields({ project }: { project?: ProjectSummary }) {
           }
           name="description"
           defaultValue={project?.description || ""}
-          placeholder="What this project owns and why it matters."
+          placeholder="What this project owns and why it matters…"
           maxLength={600}
         />
       </div>
@@ -351,4 +431,22 @@ function formatShortDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(new Date(value));
+}
+
+function formatRelativeDate(value: string) {
+  const date = new Date(value);
+  const today = new Date();
+  const differenceInDays = Math.floor(
+    (today.setHours(0, 0, 0, 0) - date.setHours(0, 0, 0, 0)) / 86_400_000,
+  );
+
+  if (differenceInDays <= 0) {
+    return "today";
+  }
+
+  if (differenceInDays === 1) {
+    return "yesterday";
+  }
+
+  return `${differenceInDays} days ago`;
 }

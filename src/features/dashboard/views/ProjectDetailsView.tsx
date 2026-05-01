@@ -76,6 +76,7 @@ export default function ProjectDetailsView({
   const activeFilterCount =
     (project.taskFilters.status ? 1 : 0) +
     (project.taskFilters.assigneeId ? 1 : 0);
+  const taskStats = getTaskStats(project.tasks);
 
   useEffect(() => {
     const supabase = createOptionalClient();
@@ -181,6 +182,31 @@ export default function ProjectDetailsView({
       </section>
 
       <section className="neo-section">
+        <div className="neo-priority-strip" aria-label="Project task health">
+          <div>
+            <span>Open</span>
+            <strong>{taskStats.open}</strong>
+            <p>{taskStats.completed} completed</p>
+          </div>
+          <div>
+            <span>Blocked</span>
+            <strong>{taskStats.blocked}</strong>
+            <p>{taskStats.inReview} in review</p>
+          </div>
+          <div>
+            <span>Overdue</span>
+            <strong>{taskStats.overdue}</strong>
+            <p>{taskStats.dueSoon} due soon</p>
+          </div>
+          <div>
+            <span>Can update</span>
+            <strong>{taskStats.editable}</strong>
+            <p>Assigned to you</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="neo-section">
         <div className="neo-project-overview">
           <Card>
             <CardHeader>
@@ -275,7 +301,7 @@ export default function ProjectDetailsView({
                 <TaskFilterHiddenInputs filters={project.taskFilters} />
                 <label className="neo-field-label">
                   <span>Label</span>
-                  <Input name="name" maxLength={32} placeholder="Client" required />
+                  <Input name="name" maxLength={32} placeholder="Client…" autoComplete="off" required />
                 </label>
                 <label className="neo-field-label">
                   <span>Color</span>
@@ -291,7 +317,7 @@ export default function ProjectDetailsView({
                 <input type="hidden" name="projectId" value={project.id} />
                 <label className="neo-field-label">
                   <span>Template name</span>
-                  <Input name="name" maxLength={100} placeholder="Launch checklist" required />
+                  <Input name="name" maxLength={100} placeholder="Launch checklist…" autoComplete="off" required />
                 </label>
                 <Button type="submit" variant="neutral">
                   <NeoIcon name="bookmark" size={18} /> Save template
@@ -447,7 +473,7 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
             Drag tasks between lanes to update status. Updates refresh in real time.
           </p>
         </div>
-        <Badge>{isPending ? "Moving..." : "Live board"}</Badge>
+        <Badge>{isPending ? "Moving…" : "Live board"}</Badge>
       </div>
       <div className="neo-kanban-board">
         {taskStatusOptions.map((status) => {
@@ -468,9 +494,10 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
                 laneTasks.map((task) => (
                   <article
                     draggable={task.canUpdate}
-                    className="neo-kanban-card"
+                    className={`neo-kanban-card ${task.canUpdate ? "is-draggable" : "is-locked"}`}
                     key={task.id}
                     onDragStart={() => task.canUpdate && setDraggedTaskId(task.id)}
+                    aria-label={`${task.title}, ${formatEnum(task.status)}`}
                   >
                     <strong>{task.title}</strong>
                     <span>{task.assignee?.fullName || task.assignee?.email || "Unassigned"}</span>
@@ -544,17 +571,24 @@ function TaskCard({
   const canEditTaskFields = task.canUpdate;
   const canEditAssignee = project.canAssignTasks;
   const canSubmitTaskUpdate = canEditTaskFields || canEditAssignee;
+  const dueState = getDueState(task);
 
   return (
-    <article className="neo-task-card">
+    <article className={`neo-task-card ${dueState.className}`}>
       <div className="neo-task-card-main">
         <div>
+          <div className="neo-task-eyebrow">
+            <Badge className={getStatusClass(task.status)}>{formatEnum(task.status)}</Badge>
+            <Badge className={getPriorityClass(task.priority)}>
+              {formatEnum(task.priority)} priority
+            </Badge>
+            {task.canUpdate ? <Badge variant="neutral">Assigned to you</Badge> : null}
+          </div>
           <h3>{task.title}</h3>
           <p>{task.description || "No task description."}</p>
         </div>
         <div className="neo-task-badges">
-          <Badge>{formatEnum(task.status)}</Badge>
-          <Badge>{formatEnum(task.priority)}</Badge>
+          <Badge className={dueState.badgeClass}>{dueState.label}</Badge>
           {task.labels.map((label) => (
             <Badge key={label.id} style={{ backgroundColor: label.color }}>
               {label.name}
@@ -581,20 +615,6 @@ function TaskCard({
           <dd>{formatMinutes(task.totalMinutes)}</dd>
         </div>
       </dl>
-
-      <div className="neo-task-support-grid">
-        <TaskComments project={project} task={task} />
-        <div className="neo-task-activity-panel">
-          <h4>Activity log</h4>
-          <ActivityLog
-            activities={task.activities}
-            emptyLabel="No task activity yet."
-            compact
-          />
-        </div>
-      </div>
-
-      <TaskResourcePanel project={project} task={task} />
 
       {canSubmitTaskUpdate ? (
         <form action={updateTask} className="neo-task-controls">
@@ -665,6 +685,20 @@ function TaskCard({
           </Button>
         </form>
       ) : null}
+
+      <div className="neo-task-support-grid">
+        <TaskComments project={project} task={task} />
+        <div className="neo-task-activity-panel">
+          <h4>Activity log</h4>
+          <ActivityLog
+            activities={task.activities}
+            emptyLabel="No task activity yet."
+            compact
+          />
+        </div>
+      </div>
+
+      <TaskResourcePanel project={project} task={task} />
     </article>
   );
 }
@@ -679,7 +713,8 @@ function TaskFields({ project }: { project: ProjectDetails }) {
           name="title"
           minLength={2}
           maxLength={160}
-          placeholder="Draft client rollout plan"
+          placeholder="Draft client rollout plan…"
+          autoComplete="off"
           required
         />
       </div>
@@ -689,7 +724,7 @@ function TaskFields({ project }: { project: ProjectDetails }) {
           id="task-description"
           name="description"
           maxLength={800}
-          placeholder="What needs to happen, and what does done look like?"
+          placeholder="What needs to happen, and what does done look like…"
         />
       </div>
       <div className="neo-task-form-grid">
@@ -764,8 +799,8 @@ function TaskResourcePanel({
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="taskId" value={task.id} />
             <TaskFilterHiddenInputs filters={project.taskFilters} />
-            <Input name="name" maxLength={120} placeholder="Spec file" required />
-            <Input name="url" type="url" maxLength={2000} placeholder="https://..." required />
+            <Input name="name" maxLength={120} placeholder="Spec file…" autoComplete="off" required />
+            <Input name="url" type="url" maxLength={2000} placeholder="https://…" autoComplete="off" required />
             <Button type="submit" variant="neutral">
               <NeoIcon name="add" size={18} /> Attach
             </Button>
@@ -800,8 +835,8 @@ function TaskResourcePanel({
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="taskId" value={task.id} />
               <TaskFilterHiddenInputs filters={project.taskFilters} />
-              <Input name="minutes" type="number" min={1} max={1440} placeholder="Minutes" required />
-              <Input name="note" maxLength={240} placeholder="Optional note" />
+              <Input name="minutes" type="number" inputMode="numeric" min={1} max={1440} placeholder="Minutes…" required />
+              <Input name="note" maxLength={240} placeholder="Optional note…" autoComplete="off" />
               <Button type="submit" variant="neutral">
                 <NeoIcon name="time" size={18} /> Track
               </Button>
@@ -878,7 +913,7 @@ function TaskComments({
           <Textarea
             name="content"
             maxLength={1200}
-            placeholder="Add an update, blocker, or decision..."
+            placeholder="Add an update, blocker, or decision…"
             required
           />
           <Button type="submit" variant="neutral">
@@ -1000,6 +1035,114 @@ function toDateInputValue(value: string | null) {
   }
 
   return value.slice(0, 10);
+}
+
+function getTaskStats(tasks: ProjectTaskSummary[]) {
+  return tasks.reduce(
+    (stats, task) => {
+      if (task.status === "DONE") {
+        stats.completed += 1;
+      } else {
+        stats.open += 1;
+      }
+
+      if (task.status === "BLOCKED") {
+        stats.blocked += 1;
+      }
+
+      if (task.status === "IN_REVIEW") {
+        stats.inReview += 1;
+      }
+
+      if (isOverdue(task)) {
+        stats.overdue += 1;
+      }
+
+      if (isDueSoon(task)) {
+        stats.dueSoon += 1;
+      }
+
+      if (task.canUpdate) {
+        stats.editable += 1;
+      }
+
+      return stats;
+    },
+    {
+      open: 0,
+      completed: 0,
+      blocked: 0,
+      inReview: 0,
+      overdue: 0,
+      dueSoon: 0,
+      editable: 0,
+    },
+  );
+}
+
+function getStatusClass(status: string) {
+  return `neo-status-badge is-${status.toLowerCase().replaceAll("_", "-")}`;
+}
+
+function getPriorityClass(priority: string) {
+  return `neo-priority-badge is-${priority.toLowerCase()}`;
+}
+
+function getDueState(task: ProjectTaskSummary) {
+  if (!task.dueDate) {
+    return {
+      label: "No due date",
+      className: "",
+      badgeClass: "neo-due-badge",
+    };
+  }
+
+  if (isOverdue(task)) {
+    return {
+      label: "Overdue",
+      className: "is-overdue",
+      badgeClass: "neo-due-badge is-overdue",
+    };
+  }
+
+  if (isDueSoon(task)) {
+    return {
+      label: "Due soon",
+      className: "is-due-soon",
+      badgeClass: "neo-due-badge is-due-soon",
+    };
+  }
+
+  return {
+    label: `Due ${formatShortDate(task.dueDate)}`,
+    className: "",
+    badgeClass: "neo-due-badge",
+  };
+}
+
+function isOverdue(task: ProjectTaskSummary) {
+  if (!task.dueDate || task.status === "DONE") {
+    return false;
+  }
+
+  const dueDate = new Date(task.dueDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  dueDate.setHours(0, 0, 0, 0);
+  return dueDate < today;
+}
+
+function isDueSoon(task: ProjectTaskSummary) {
+  if (!task.dueDate || task.status === "DONE" || isOverdue(task)) {
+    return false;
+  }
+
+  const dueDate = new Date(task.dueDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  dueDate.setHours(0, 0, 0, 0);
+  const daysUntilDue = Math.round((dueDate.getTime() - today.getTime()) / 86_400_000);
+  return daysUntilDue <= 3;
 }
 
 function formatEnum(value: string) {
