@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -186,7 +187,7 @@ function toAuthenticatedUser(user: User): AuthenticatedUser | null {
   };
 }
 
-async function requireUser() {
+const requireUser = cache(async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -218,7 +219,7 @@ async function requireUser() {
   });
 
   return authenticatedUser;
-}
+});
 
 async function getActiveWorkspaceIdForActionOrRedirect(
   action: "createProject" | "deleteProject",
@@ -264,7 +265,7 @@ function parseTaskFilters(input?: {
   };
 }
 
-async function requireProjectMembership(projectId: string) {
+const requireProjectMembership = cache(async function requireProjectMembership(projectId: string) {
   const user = await requireUser();
   const parsedProjectId = projectIdSchema.safeParse(projectId);
 
@@ -316,7 +317,7 @@ async function requireProjectMembership(projectId: string) {
     canComment: canWorkspace(currentMembership?.role, "comment"),
     canViewProject: canWorkspace(currentMembership?.role, "viewProject"),
   };
-}
+});
 
 async function validateWorkspaceAssignee(
   workspaceId: string,

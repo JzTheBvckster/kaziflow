@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -106,7 +107,7 @@ function toAuthenticatedUser(user: User): AuthenticatedUser | null {
   };
 }
 
-async function requireUser() {
+const requireUser = cache(async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -138,7 +139,7 @@ async function requireUser() {
   });
 
   return authenticatedUser;
-}
+});
 
 function slugify(value: string) {
   return value
@@ -183,7 +184,7 @@ function summarizeWorkspace(member: {
   };
 }
 
-export async function getWorkspaceContext(): Promise<WorkspaceContext> {
+export const getWorkspaceContext = cache(async function getWorkspaceContext(): Promise<WorkspaceContext> {
   const user = await requireUser();
   const memberships = await prisma.workspaceMember.findMany({
     where: { profileId: user.id },
@@ -207,7 +208,7 @@ export async function getWorkspaceContext(): Promise<WorkspaceContext> {
     null;
 
   return { activeWorkspace, workspaces };
-}
+});
 
 export async function getActiveWorkspaceMembers(): Promise<WorkspaceMemberSummary[]> {
   const user = await requireUser();

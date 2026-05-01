@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+// @ts-ignore
 import { ViewTransition } from "react";
 
 import DashboardShell from "@/src/features/dashboard/DashboardShell";
