@@ -273,22 +273,13 @@ function DashboardShellContent({
                     </Link>
                   </Button>
                 )}
-                {showWorkspaceAdminDetails ? (
-                  <p>{activeWorkspace?.memberCount ?? 0} member workspace</p>
+                {showWorkspaceAdminDetails && activeWorkspace ? (
+                  <p>
+                    {activeWorkspace.memberCount} member
+                    {activeWorkspace.memberCount === 1 ? "" : "s"}
+                  </p>
                 ) : null}
               </div>
-              {showWorkspaceAdminDetails ? (
-                <div className="neo-sidebar-summary">
-                  <div>
-                    <span>Workspaces</span>
-                    <strong>{workspaceContext.workspaces.length}</strong>
-                  </div>
-                  <div>
-                    <span>Members here</span>
-                    <strong>{activeWorkspace?.memberCount ?? 0}</strong>
-                  </div>
-                </div>
-              ) : null}
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
@@ -378,8 +369,8 @@ function DashboardShellContent({
                       Open projects
                     </MenubarItem>
                     <MenubarSeparator />
-                    <MenubarItem onClick={() => goTo("/settings")}>
-                      Settings
+                    <MenubarItem onClick={() => goTo("/team")}>
+                      View team
                     </MenubarItem>
                   </MenubarContent>
                 </MenubarMenu>

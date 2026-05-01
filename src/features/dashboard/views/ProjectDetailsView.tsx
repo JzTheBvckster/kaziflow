@@ -34,6 +34,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/src/components/ui/popover";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/src/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
   addTaskComment,
@@ -119,352 +133,361 @@ export default function ProjectDetailsView({
     };
   }, [project.id, router]);
 
+  const accessLabel = project.canManageProject
+    ? "Admin"
+    : project.canCreateTasks
+      ? "Contributor"
+      : "Viewer";
+  const totalTrackedMinutes = project.tasks.reduce(
+    (total, task) => total + task.totalMinutes,
+    0,
+  );
+  const hasProjectTools =
+    project.canManageLabels || project.canCreateTemplates;
+
   return (
     <>
       <section className="neo-hero neo-project-hero">
         <div>
-          <Badge className="mb-4">{project.workspace.name}</Badge>
+          <div className="neo-hero-eyebrow">
+            <Badge>{project.workspace.name}</Badge>
+            <Badge variant="neutral">{accessLabel}</Badge>
+          </div>
           <h1>{project.title}</h1>
-          <p>{project.description || "No description has been added yet."}</p>
+          {project.description ? <p>{project.description}</p> : null}
         </div>
         <div className="neo-hero-actions">
-          <Button asChild variant="neutral">
-            <Link href="/projects">
-              <NeoIcon name="leftArrow" size={20} /> Back
+          <Button asChild variant="neutral" size="sm">
+            <Link href="/projects" aria-label="Back to projects">
+              <NeoIcon name="leftArrow" size={18} /> Back
             </Link>
           </Button>
-          {project.canCreateTasks ? (
-            <>
-              <CreateTaskDialog project={project} />
-            </>
-          ) : null}
-          <Button asChild variant="neutral">
-            <Link href={`/projects/${project.id}/report`}>
-              <NeoIcon name="download" size={18} /> PDF report
-            </Link>
-          </Button>
-        </div>
-      </section>
-
-        {projectSuccess ? (
-          <Alert className="animate-in fade-in zoom-in duration-300">
-            <NeoIcon name="check" size={24} />
-            <AlertTitle>Project updated</AlertTitle>
-            <AlertDescription>{projectSuccess}</AlertDescription>
-          </Alert>
-        ) : null}
-        {projectError ? (
-          <Alert className="animate-in fade-in zoom-in duration-300 border-danger/50 bg-danger/10">
-            <NeoIcon name="attention" size={24} className="text-danger" />
-            <AlertTitle className="text-danger">Action failed</AlertTitle>
-            <AlertDescription>{projectError}</AlertDescription>
-          </Alert>
-        ) : null}
-
-
-
-      {!compactMemberView ? (
-        <section className="neo-section">
-          <div className="neo-metric-strip">
-            <div>
-              <span>Tasks</span>
-              <strong>{project.taskCount}</strong>
-            </div>
-            <div>
-              <span>Filtered</span>
-              <strong>{project.tasks.length}</strong>
-            </div>
-            <div>
-              <span>Updated</span>
-              <strong>{formatShortDate(project.updatedAt)}</strong>
-            </div>
-            <div>
-              <span>Tracked</span>
-              <strong>
-                {formatMinutes(
-                  project.tasks.reduce(
-                    (total, task) => total + task.totalMinutes,
-                    0,
-                  ),
-                )}
-              </strong>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {!compactMemberView ? (
-        <section className="neo-section">
-          <div className="neo-priority-strip" aria-label="Project task health">
-            <div>
-              <span>Open</span>
-              <strong>{taskStats.open}</strong>
-              <p>{taskStats.completed} completed</p>
-            </div>
-            <div>
-              <span>In progress</span>
-              <strong>{taskStats.inProgress}</strong>
-              <p>Active work</p>
-            </div>
-            <div>
-              <span>Overdue</span>
-              <strong>{taskStats.overdue}</strong>
-              <p>{taskStats.dueSoon} due soon</p>
-            </div>
-            <div>
-              <span>Can update</span>
-              <strong>{taskStats.editable}</strong>
-              <p>Assigned to you</p>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {!compactMemberView ? (
-        <ProjectTrackingDashboard project={project} stats={taskStats} />
-      ) : null}
-
-      <section className="neo-section">
-        <div
-          className={
-            compactMemberView
-              ? "neo-project-overview is-compact"
-              : "neo-project-overview"
-          }
-        >
-          {!compactMemberView ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Project details</CardTitle>
-                <CardDescription>Workspace scope and controls.</CardDescription>
-              </CardHeader>
-              <CardContent className="neo-detail-grid">
-                <DetailBlock
-                  label="Workspace"
-                  value={project.workspace.name}
-                  detail={`/${project.workspace.slug}`}
-                />
-                <DetailBlock
-                  label="Access"
-                  value={
-                    project.canManageProject
-                      ? "Project admin"
-                      : project.canCreateTasks
-                        ? "Task access"
-                        : "Read only"
-                  }
-                  detail={
-                    project.canManageProject
-                      ? "You can edit or archive this project from the project list."
-                      : project.canCreateTasks
-                        ? "You can create tasks and update eligible work in this project."
-                        : "You can view this project."
-                  }
-                />
-                <DetailBlock
-                  label="Description"
-                  value={project.description || "No description"}
-                />
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Task filters</CardTitle>
-              <CardDescription>
-                Narrow this project by status or assignee.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                className="neo-filter-form"
-                action={`/projects/${project.id}`}
-              >
-                <label className="neo-field-label">
-                  <span>Status</span>
-                  <select
-                    className="neo-native-select"
-                    name="status"
-                    defaultValue={project.taskFilters.status || ""}
-                  >
-                    <option value="">All statuses</option>
-                    {taskStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="neo-field-label">
-                  <span>Assignee</span>
-                  <select
-                    className="neo-native-select"
-                    name="assignee"
-                    defaultValue={
-                      project.taskFilters.assigneeId || allAssigneesValue
-                    }
-                  >
-                    <option value={allAssigneesValue}>All assignees</option>
-                    <option value={unassignedValue}>Unassigned</option>
-                    {project.members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.fullName || member.email}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="neo-filter-actions">
-                  <SubmitButton pendingLabel="Applying…">
-                    <NeoIcon name="filters" size={18} /> Apply
-                  </SubmitButton>
-                  {activeFilterCount > 0 ? (
-                    <Button asChild variant="neutral">
-                      <Link href={`/projects/${project.id}`}>Clear</Link>
-                    </Button>
+          {project.canCreateTasks ? <CreateTaskDialog project={project} /> : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="neutral" size="sm" aria-label="More project actions">
+                <NeoIcon name="menu" size={18} /> More
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Project</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link href={`/projects/${project.id}/report`}>
+                  <NeoIcon name="download" size={16} /> Download PDF report
+                </Link>
+              </DropdownMenuItem>
+              {hasProjectTools ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Tools</DropdownMenuLabel>
+                  {project.canManageLabels ? (
+                    <ProjectToolsDropdownItem
+                      project={project}
+                      type="label"
+                    />
                   ) : null}
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
-          {project.canManageLabels || project.canCreateTemplates ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Project tools</CardTitle>
-                <CardDescription>
-                  Labels, templates, and report-ready project data.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                {project.canManageLabels ? (
-                  <form action={createTaskLabel} className="neo-tool-form">
-                    <input type="hidden" name="projectId" value={project.id} />
-                    <TaskFilterHiddenInputs filters={project.taskFilters} />
-                    <label className="neo-field-label">
-                      <span>Label</span>
-                      <Input
-                        name="name"
-                        maxLength={32}
-                        placeholder="Client…"
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                    <label className="neo-field-label">
-                      <span>Color</span>
-                      <Input
-                        name="color"
-                        defaultValue="#ffd54b"
-                        pattern="#[0-9a-fA-F]{6}"
-                      />
-                    </label>
-                    <SubmitButton variant="neutral" pendingLabel="Saving…">
-                      <NeoIcon name="add" size={18} /> Save label
-                    </SubmitButton>
-                  </form>
-                ) : null}
-                {project.canCreateTemplates ? (
-                  <form
-                    action={createProjectTemplate}
-                    className="neo-tool-form"
-                  >
-                    <input type="hidden" name="projectId" value={project.id} />
-                    <label className="neo-field-label">
-                      <span>Template name</span>
-                      <Input
-                        name="name"
-                        maxLength={100}
-                        placeholder="Launch checklist…"
-                        autoComplete="off"
-                        required
-                      />
-                    </label>
-                    <SubmitButton variant="neutral" pendingLabel="Saving…">
-                      <NeoIcon name="bookmark" size={18} /> Save template
-                    </SubmitButton>
-                  </form>
-                ) : null}
-              </CardContent>
-            </Card>
-          ) : null}
+                  {project.canCreateTemplates ? (
+                    <ProjectToolsDropdownItem
+                      project={project}
+                      type="template"
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </section>
 
-      {!compactMemberView ? (
-        <>
-          <KanbanBoard project={project} />
-          <CalendarView project={project} />
-        </>
+      {projectSuccess ? (
+        <Alert className="animate-in fade-in zoom-in duration-300">
+          <NeoIcon name="check" size={24} />
+          <AlertTitle>Project updated</AlertTitle>
+          <AlertDescription>{projectSuccess}</AlertDescription>
+        </Alert>
+      ) : null}
+      {projectError ? (
+        <Alert className="animate-in fade-in zoom-in duration-300 border-danger/50 bg-danger/10">
+          <NeoIcon name="attention" size={24} className="text-danger" />
+          <AlertTitle className="text-danger">Action failed</AlertTitle>
+          <AlertDescription>{projectError}</AlertDescription>
+        </Alert>
       ) : null}
 
       {!compactMemberView ? (
-        <section className="neo-section">
-          <div className="neo-section-header">
+        <div className="neo-priority-strip" aria-label="Project task health">
+          <div>
+            <span>Open</span>
+            <strong>{taskStats.open}</strong>
+            <p>{taskStats.completed} completed</p>
+          </div>
+          <div>
+            <span>In progress</span>
+            <strong>{taskStats.inProgress}</strong>
+            <p>Active work</p>
+          </div>
+          <div>
+            <span>Overdue</span>
+            <strong>{taskStats.overdue}</strong>
+            <p>{taskStats.dueSoon} due soon</p>
+          </div>
+          <div>
+            <span>Tracked time</span>
+            <strong>{formatMinutes(totalTrackedMinutes)}</strong>
+            <p>Updated {formatShortDate(project.updatedAt)}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {compactMemberView ? (
+        <ProjectTaskList
+          project={project}
+          activeFilterCount={activeFilterCount}
+          compactMemberView
+        />
+      ) : (
+        <Tabs defaultValue="tasks" className="neo-tabs">
+          <TabsList
+            className="grid h-auto w-full grid-cols-2 sm:grid-cols-4 gap-1 p-1"
+            aria-label="Project views"
+          >
+            <TabsTrigger value="tasks" className="gap-2 py-2">
+              <NeoIcon name="folder" size={16} /> Tasks
+            </TabsTrigger>
+            <TabsTrigger value="board" className="gap-2 py-2">
+              <NeoIcon name="layout" size={16} /> Board
+            </TabsTrigger>
+            <TabsTrigger value="calendar" className="gap-2 py-2">
+              <NeoIcon name="time" size={16} /> Calendar
+            </TabsTrigger>
+            <TabsTrigger value="insights" className="gap-2 py-2">
+              <NeoIcon name="analytics" size={16} /> Insights
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="tasks" className="mt-4 grid gap-4">
+            <TaskFilterBar project={project} activeFilterCount={activeFilterCount} />
+            <ProjectTaskList
+              project={project}
+              activeFilterCount={activeFilterCount}
+            />
+          </TabsContent>
+
+          <TabsContent value="board" className="mt-4">
+            <KanbanBoard project={project} />
+          </TabsContent>
+
+          <TabsContent value="calendar" className="mt-4">
+            <CalendarView project={project} />
+          </TabsContent>
+
+          <TabsContent value="insights" className="mt-4 grid gap-4">
+            <ProjectTrackingDashboard project={project} stats={taskStats} />
+            <section className="neo-section">
+              <div className="neo-section-header">
+                <h2 className="neo-section-title">Recent Updates</h2>
+              </div>
+              <ActivityLog
+                activities={project.recentActivity}
+                emptyLabel="No project activity yet."
+              />
+            </section>
+          </TabsContent>
+        </Tabs>
+      )}
+    </>
+  );
+}
+
+function TaskFilterBar({
+  project,
+  activeFilterCount,
+}: {
+  project: ProjectDetails;
+  activeFilterCount: number;
+}) {
+  return (
+    <form
+      className="neo-filter-bar"
+      action={`/projects/${project.id}`}
+      role="search"
+      aria-label="Filter project tasks"
+    >
+      <label className="neo-field-label">
+        <span className="sr-only">Status</span>
+        <select
+          className="neo-native-select"
+          name="status"
+          defaultValue={project.taskFilters.status || ""}
+          aria-label="Filter by status"
+        >
+          <option value="">All statuses</option>
+          {taskStatusOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="neo-field-label">
+        <span className="sr-only">Assignee</span>
+        <select
+          className="neo-native-select"
+          name="assignee"
+          defaultValue={project.taskFilters.assigneeId || allAssigneesValue}
+          aria-label="Filter by assignee"
+        >
+          <option value={allAssigneesValue}>All assignees</option>
+          <option value={unassignedValue}>Unassigned</option>
+          {project.members.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.fullName || member.email}
+            </option>
+          ))}
+        </select>
+      </label>
+      <SubmitButton size="sm" pendingLabel="Applying…">
+        <NeoIcon name="filters" size={16} /> Apply
+      </SubmitButton>
+      {activeFilterCount > 0 ? (
+        <Button asChild variant="neutral" size="sm">
+          <Link href={`/projects/${project.id}`}>Clear</Link>
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+function ProjectTaskList({
+  project,
+  activeFilterCount,
+  compactMemberView = false,
+}: {
+  project: ProjectDetails;
+  activeFilterCount: number;
+  compactMemberView?: boolean;
+}) {
+  if (project.tasks.length === 0) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <div className="neo-empty-state">
+            <NeoIcon name="folder" size={32} />
             <div>
-              <h2 className="neo-section-title">Recent Updates</h2>
-              <p className="neo-section-subtitle">
-                Important task actions recorded for this project.
+              <h3>No matching tasks</h3>
+              <p>
+                {activeFilterCount > 0
+                  ? "Clear the filters or create a task that matches this view."
+                  : "Create the first task for this project."}
               </p>
             </div>
+            {project.canCreateTasks ? (
+              <CreateTaskDialog project={project} />
+            ) : null}
           </div>
-          <ActivityLog
-            activities={project.recentActivity}
-            emptyLabel="No project activity yet."
-          />
-        </section>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      {compactMemberView ? (
+        <p className="neo-section-subtitle">
+          Update your assigned work. Done tasks go to owner review automatically.
+        </p>
       ) : null}
-
-      <section className="neo-section">
-        <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Project Tasks</h2>
-            <p className="neo-section-subtitle">
-              {compactMemberView
-                ? "Update your assigned work. Done tasks go to owner review automatically."
-                : "Create, assign, prioritize, schedule, and move tasks through the work lane."}
-            </p>
-          </div>
-          <Badge>
-            {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}
-          </Badge>
-        </div>
-
-        {project.tasks.length > 0 ? (
-          <div className="neo-task-list">
-            {project.tasks.map((task) => (
-              <TaskCard key={task.id} project={project} task={task} />
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="neo-empty-state">
-                <NeoIcon name="folder" size={32} />
-                <div>
-                  <h3>No matching tasks</h3>
-                  <p>
-                    {activeFilterCount > 0
-                      ? "Clear the filters or create a task that matches this view."
-                      : "Create the first task for this project."}
-                  </p>
-                </div>
-                {project.canCreateTasks ? (
-                  <CreateTaskDialog project={project} />
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {project.taskCount > project.tasks.length ? (
-          <p className="neo-section-subtitle">
-            Showing the latest {project.tasks.length} of {project.taskCount}{" "}
-            tasks. Use filters to narrow the list.
-          </p>
-        ) : null}
-      </section>
+      <div className="neo-task-list">
+        {project.tasks.map((task) => (
+          <TaskCard key={task.id} project={project} task={task} />
+        ))}
+      </div>
+      {project.taskCount > project.tasks.length ? (
+        <p className="neo-section-subtitle">
+          Showing the latest {project.tasks.length} of {project.taskCount}{" "}
+          tasks. Use filters to narrow the list.
+        </p>
+      ) : null}
     </>
+  );
+}
+
+function ProjectToolsDropdownItem({
+  project,
+  type,
+}: {
+  project: ProjectDetails;
+  type: "label" | "template";
+}) {
+  const [open, setOpen] = useState(false);
+  const isLabel = type === "label";
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
+          <NeoIcon name={isLabel ? "bookmark" : "add"} size={16} />
+          {isLabel ? "Add label" : "Save as template"}
+        </DropdownMenuItem>
+      </DialogTrigger>
+      <DialogContent>
+        <form
+          action={isLabel ? createTaskLabel : createProjectTemplate}
+          className="grid gap-4"
+        >
+          <input type="hidden" name="projectId" value={project.id} />
+          <TaskFilterHiddenInputs filters={project.taskFilters} />
+          <DialogHeader>
+            <DialogTitle>{isLabel ? "Add label" : "Save template"}</DialogTitle>
+            <DialogDescription>
+              {isLabel
+                ? "Reusable categories you can attach to tasks."
+                : "Reuse this project's structure as a starting point for new projects."}
+            </DialogDescription>
+          </DialogHeader>
+          {isLabel ? (
+            <>
+              <div className="auth-field-group">
+                <Label htmlFor="label-name">Name</Label>
+                <Input
+                  id="label-name"
+                  name="name"
+                  maxLength={32}
+                  placeholder="Client…"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+              <div className="auth-field-group">
+                <Label htmlFor="label-color">Color</Label>
+                <Input
+                  id="label-color"
+                  name="color"
+                  defaultValue="#ffd54b"
+                  pattern="#[0-9a-fA-F]{6}"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="auth-field-group">
+              <Label htmlFor="template-name">Template name</Label>
+              <Input
+                id="template-name"
+                name="name"
+                maxLength={100}
+                placeholder="Launch checklist…"
+                autoComplete="off"
+                required
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <SubmitButton pendingLabel="Saving…">
+              <NeoIcon name="check" size={18} /> Save
+            </SubmitButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -540,13 +563,7 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Kanban Board</h2>
-          <p className="neo-section-subtitle">
-            Drag tasks between lanes to update status. Updates refresh in real
-            time.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Kanban Board</h2>
         <Badge>{isPending ? "Moving…" : "Live board"}</Badge>
       </div>
       <div className={cn("neo-kanban-board transition-opacity duration-300", isPending && "opacity-60")}>
@@ -653,12 +670,7 @@ function ProjectTrackingDashboard({
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Project Tracking</h2>
-          <p className="neo-section-subtitle">
-            Progress, workload, schedule risk, and collaboration signals for this project.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Project Tracking</h2>
         <Badge>{completionRate}% complete</Badge>
       </div>
 
@@ -666,7 +678,6 @@ function ProjectTrackingDashboard({
         <Card className="neo-tracking-panel">
           <CardHeader>
             <CardTitle>Execution Snapshot</CardTitle>
-            <CardDescription>Current delivery state.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="neo-progress-shell" aria-label={`Project is ${completionRate}% complete`}>
@@ -703,7 +714,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Status Pipeline</CardTitle>
-            <CardDescription>ClickUp-style task flow by lane.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {statusBreakdown.map((item) => (
@@ -720,7 +730,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Priority Control</CardTitle>
-            <CardDescription>What needs attention first.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {priorityBreakdown.map((item) => (
@@ -737,7 +746,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Workload</CardTitle>
-            <CardDescription>Task ownership across members.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {assigneeLoad.slice(0, 6).map((item) => (
@@ -753,8 +761,7 @@ function ProjectTrackingDashboard({
 
         <Card>
           <CardHeader>
-            <CardTitle>Collaboration Signals</CardTitle>
-            <CardDescription>Context density for project management.</CardDescription>
+            <CardTitle>Collaboration</CardTitle>
           </CardHeader>
           <CardContent className="neo-tracking-kpis">
             <DetailBlock
@@ -816,12 +823,7 @@ function CalendarView({ project }: { project: ProjectDetails }) {
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Calendar View</h2>
-          <p className="neo-section-subtitle">
-            Due-date schedule for this project.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Calendar View</h2>
         <Badge>{datedTasks.length} dated</Badge>
       </div>
       {datedTasks.length > 0 ? (

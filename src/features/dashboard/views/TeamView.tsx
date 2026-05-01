@@ -321,25 +321,22 @@ export default function TeamView({
           </Alert>
         ) : null}
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Workspace members</h2>
-            <p className="neo-section-subtitle">{memberCountLabel} members</p>
-          </div>
+          <h2 className="neo-section-title">Workspace members</h2>
           <Badge>{memberCountLabel} members</Badge>
         </div>
         {canSeeTeamOperations ? (
           <div className="neo-metric-strip" aria-label="Member summary">
             <div>
-              <span>Active workspace</span>
-              <strong>{activeWorkspace ? "1" : "0"}</strong>
-            </div>
-            <div>
               <span>Owners</span>
               <strong>{ownerCount}</strong>
             </div>
             <div>
-              <span>Members</span>
-              <strong>{members.length}</strong>
+              <span>Pending invites</span>
+              <strong>{pendingInvites.length}</strong>
+            </div>
+            <div>
+              <span>Open tasks</span>
+              <strong>{openTaskCount}</strong>
             </div>
           </div>
         ) : null}
@@ -498,9 +495,6 @@ export default function TeamView({
               <CardTitle>
                 {activeWorkspace?.name || "No workspace selected"}
               </CardTitle>
-              <CardDescription>
-                Membership is scoped to the active workspace.
-              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
               {members.length > 0 ? (
@@ -695,21 +689,12 @@ export default function TeamView({
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Invites and notifications</h2>
-            <p className="neo-section-subtitle">
-              Durable invite records and in-app notifications for the active
-              workspace.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Invites and notifications</h2>
         </div>
         {actionableInvites.length > 0 ? (
           <Card className="mb-4">
             <CardHeader>
               <CardTitle>Workspace invitations</CardTitle>
-              <CardDescription>
-                Accept or decline invites without leaving KaziFlow.
-              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {actionableInvites.map((notification) => (
@@ -772,9 +757,6 @@ export default function TeamView({
             <Card>
               <CardHeader>
                 <CardTitle>Team announcement</CardTitle>
-                <CardDescription>
-                  Send an in-app notification to every workspace member.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 {activeWorkspace ? (
@@ -832,9 +814,6 @@ export default function TeamView({
             <Card>
               <CardHeader>
                 <CardTitle>Email invites</CardTitle>
-                <CardDescription>
-                  Pending and historical workspace invites.
-                </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3">
                 {invites.length > 0 ? (
@@ -868,7 +847,6 @@ export default function TeamView({
           <Card id="team-notifications">
             <CardHeader>
               <CardTitle>Notifications</CardTitle>
-              <CardDescription>Recent in-app updates for you.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {notifications.length > 0 ? (
@@ -982,12 +960,7 @@ export default function TeamView({
         <>
           <section className="neo-section">
             <div className="neo-section-header">
-              <div>
-                <h2 className="neo-section-title">Team pulse</h2>
-                <p className="neo-section-subtitle">
-                  Live signals from invites, notifications, and assigned tasks.
-                </p>
-              </div>
+              <h2 className="neo-section-title">Team pulse</h2>
             </div>
             <div className="neo-grid">
                 <TeamSignalCard
@@ -1017,9 +990,6 @@ export default function TeamView({
               <Card>
                 <CardHeader>
                   <CardTitle>Capacity meter</CardTitle>
-                  <CardDescription>
-                    Completion across assigned workspace tasks.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Progress value={completionRate} className="mt-2" />
@@ -1033,14 +1003,10 @@ export default function TeamView({
 
           <section className="neo-section">
             <div className="neo-section-header">
-              <div>
-                <h2 className="neo-section-title">Active members</h2>
-                <p className="neo-section-subtitle">
-                  {normalizedQuery
-                    ? "Filtered by the member search above."
-                    : "Workload cards from the active workspace."}
-                </p>
-              </div>
+              <h2 className="neo-section-title">Active members</h2>
+              {normalizedQuery ? (
+                <Badge variant="neutral">Filtered</Badge>
+              ) : null}
             </div>
             {filteredWorkloads.length > 0 ? (
               <div className="neo-grid">
@@ -1106,110 +1072,55 @@ export default function TeamView({
         </>
       ) : null}
 
-      {canAddMembers ? (
+      {canAddMembers && (pendingInvites.length > 0 || overdueTaskCount > 0 || unreadNotifications[0]) ? (
         <section className="neo-section">
           <div className="neo-section-header">
-            <div>
-              <h2 className="neo-section-title">Notes and alerts</h2>
-              <p className="neo-section-subtitle">
-                Invite and notification details that need follow-up.
-              </p>
-            </div>
+            <h2 className="neo-section-title">Follow-ups</h2>
           </div>
-          <div className="neo-grid">
-            <Card>
-              <CardHeader>
-                <CardTitle>Follow-up notes</CardTitle>
-                <CardDescription>
-                  Generated from current workspace state.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <Accordion type="single" collapsible>
-                  <AccordionItem value="handoffs">
-                    <AccordionTrigger>Pending invites</AccordionTrigger>
-                    <AccordionContent>
-                      {pendingInvites.length > 0
-                        ? `${pendingInvites.length} invite${pendingInvites.length === 1 ? "" : "s"} waiting: ${pendingInvites.map((invite) => invite.email).join(", ")}.`
-                        : "No pending invites."}
-                    </AccordionContent>
-                  </AccordionItem>
-                  <AccordionItem value="risks">
-                    <AccordionTrigger>Workload risks</AccordionTrigger>
-                    <AccordionContent>
-                      {overdueTaskCount > 0
-                        ? `${overdueTaskCount} overdue task${overdueTaskCount === 1 ? "" : "s"} need attention.`
-                        : "No overdue team tasks in the active workspace."}
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
+          <Card>
+            <CardContent className="grid gap-4 pt-6">
+              <Accordion type="single" collapsible>
+                <AccordionItem value="handoffs">
+                  <AccordionTrigger>
+                    Pending invites ({pendingInvites.length})
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {pendingInvites.length > 0
+                      ? `Waiting: ${pendingInvites.map((invite) => invite.email).join(", ")}.`
+                      : "No pending invites."}
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="risks">
+                  <AccordionTrigger>
+                    Workload risks ({overdueTaskCount})
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {overdueTaskCount > 0
+                      ? `${overdueTaskCount} overdue task${overdueTaskCount === 1 ? "" : "s"} need attention.`
+                      : "No overdue team tasks in the active workspace."}
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+              {unreadNotifications[0] ? (
                 <Collapsible open={panelOpen} onOpenChange={setPanelOpen}>
                   <CollapsibleTrigger asChild>
-                    <Button variant="neutral">Toggle alert panel</Button>
+                    <Button variant="neutral">
+                      {panelOpen ? "Hide" : "Show"} latest alert
+                    </Button>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="mt-3 rounded-base border-2 border-border bg-secondary-background p-4">
                     <div className="mb-3 flex items-center gap-2 font-heading">
                       <NeoIcon name="attention" size={20} /> Latest unread alert
                     </div>
-                    {unreadNotifications[0] ? (
-                      <div className="grid gap-2">
-                        <strong>{unreadNotifications[0].title}</strong>
-                        <p className="text-sm">{unreadNotifications[0].body}</p>
-                      </div>
-                    ) : (
-                      <p className="text-sm">No unread alerts.</p>
-                    )}
+                    <div className="grid gap-2">
+                      <strong>{unreadNotifications[0].title}</strong>
+                      <p className="text-sm">{unreadNotifications[0].body}</p>
+                    </div>
                   </CollapsibleContent>
                 </Collapsible>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Notification queue</CardTitle>
-                <CardDescription>
-                  Mark alerts read when they are handled.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-3">
-                {unreadNotifications.length > 0 ? (
-                  unreadNotifications.map((notification) => (
-                    <div
-                      key={notification.id}
-                      className="flex flex-col items-stretch gap-3 rounded-base border-2 border-border bg-secondary-background p-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <span className="text-sm">{notification.title}</span>
-                      <form action={markNotificationRead}>
-                        <input
-                          type="hidden"
-                          name="notificationId"
-                          value={notification.id}
-                        />
-                        <input
-                          type="hidden"
-                          name="redirectPath"
-                          value="/team"
-                        />
-                        <SubmitButton
-                          size="sm"
-                          variant="neutral"
-                          className="sm:w-auto"
-                          type="submit"
-                          pendingLabel="Marking…"
-                        >
-                          <NeoIcon name="check" size={18} /> Mark read
-                        </SubmitButton>
-                      </form>
-                    </div>
-                  ))
-                ) : (
-                  <p className="neo-muted-copy">
-                    No unread notification queue.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+              ) : null}
+            </CardContent>
+          </Card>
         </section>
       ) : null}
     </>

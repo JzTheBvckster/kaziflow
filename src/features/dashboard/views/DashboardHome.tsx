@@ -166,13 +166,7 @@ export default function DashboardHome({
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Task Summary</h2>
-            <p className="neo-section-subtitle">
-              Click any metric to view related tasks.
-            </p>
-          </div>
-          <Badge>{overview.workspaceName || "No workspace"}</Badge>
+          <h2 className="neo-section-title">Task Summary</h2>
         </div>
         <div className="neo-stats">
           {overview.metrics.map((metric) => (
@@ -249,19 +243,13 @@ export default function DashboardHome({
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Task Distribution</h2>
-            <p className="neo-section-subtitle">By status and priority.</p>
-          </div>
+          <h2 className="neo-section-title">Task Distribution</h2>
           <Badge>{hasTaskData ? "Live data" : "No tasks yet"}</Badge>
         </div>
         <div className="neo-grid">
           <Card>
             <CardHeader>
               <CardTitle>Tasks by status</CardTitle>
-              <CardDescription>
-                Current state across all active workspace tasks.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer
@@ -282,9 +270,6 @@ export default function DashboardHome({
           <Card>
             <CardHeader>
               <CardTitle>Tasks by priority</CardTitle>
-              <CardDescription>
-                Urgency mix for the current workload.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer
@@ -307,12 +292,7 @@ export default function DashboardHome({
       {canSeeMemberWorkload ? (
         <section className="neo-section">
           <div className="neo-section-header">
-            <div>
-              <h2 className="neo-section-title">Tasks Per Member</h2>
-              <p className="neo-section-subtitle">
-                Assignment load by workspace member, including completed work.
-              </p>
-            </div>
+            <h2 className="neo-section-title">Tasks Per Member</h2>
             <Badge>{overview.tasksPerMember.length} members</Badge>
           </div>
           {overview.tasksPerMember.length > 0 ? (

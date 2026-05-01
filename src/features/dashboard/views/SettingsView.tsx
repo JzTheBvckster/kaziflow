@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { formatRoleLabel } from "@/src/lib/utils";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
@@ -26,10 +25,7 @@ import {
 } from "@/src/components/ui/table";
 
 import { useTheme } from "@/src/features/dashboard/theme";
-import {
-  createWorkspace,
-  respondToWorkspaceInvite,
-} from "@/src/features/workspaces/actions";
+import { createWorkspace } from "@/src/features/workspaces/actions";
 import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type {
   NotificationSummary,
@@ -112,12 +108,7 @@ export default function SettingsView({
           </Alert>
         ) : null}
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Workspace settings</h2>
-            <p className="neo-section-subtitle">
-              Create a workspace and review the workspaces you can access.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Workspace settings</h2>
         </div>
         <div className="neo-metric-strip" aria-label="Workspace summary">
           <div>
@@ -133,86 +124,46 @@ export default function SettingsView({
             <strong>{totalMemberSeats}</strong>
           </div>
         </div>
-        <div className="neo-grid">
-          {canCreateWorkspace ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Create workspace</CardTitle>
-                <CardDescription>
-                  You are added as the owner immediately after creation.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form action={createWorkspace} className="grid gap-4">
-                  <label className="neo-field-label">
-                    <span>Workspace name</span>
-                    <Input
-                      name="name"
-                      minLength={2}
-                      maxLength={80}
-                      required
-                      placeholder="Acme Operations"
-                    />
-                    <small>
-                      Use the organization, team, or client name people already
-                      recognize.
-                    </small>
-                  </label>
-                  <SubmitButton type="submit" pendingLabel="Creating…">
-                    <NeoIcon name="add" size={20} /> Create workspace
-                  </SubmitButton>
-                </form>
-              </CardContent>
-            </Card>
-          ) : null}
-
+        {canCreateWorkspace ? (
           <Card>
             <CardHeader>
-              <CardTitle>Active workspace</CardTitle>
+              <CardTitle>Create workspace</CardTitle>
               <CardDescription>
-                This is the workspace used for Team and member actions.
+                You are added as the owner immediately after creation.
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
-              <div className="neo-workspace-focus">
-                <div>
-                  <span>Current</span>
-                  <strong>
-                    {activeWorkspace?.name || "No workspace selected"}
-                  </strong>
-                </div>
-                <Badge>{activeWorkspace?.role || "No role"}</Badge>
-                {canSeeWorkspaceAdminDetails ? (
-                  <p>
-                    {activeWorkspace
-                      ? `${activeWorkspace.memberCount} member${activeWorkspace.memberCount === 1 ? "" : "s"} can access this workspace.`
-                      : "Create a workspace to start organizing projects and members."}
-                  </p>
-                ) : null}
-              </div>
+            <CardContent>
+              <form action={createWorkspace} className="grid gap-4">
+                <label className="neo-field-label">
+                  <span>Workspace name</span>
+                  <Input
+                    name="name"
+                    minLength={2}
+                    maxLength={80}
+                    required
+                    placeholder="Acme Operations"
+                  />
+                  <small>
+                    Use the organization, team, or client name people already
+                    recognize.
+                  </small>
+                </label>
+                <SubmitButton type="submit" pendingLabel="Creating…">
+                  <NeoIcon name="add" size={20} /> Create workspace
+                </SubmitButton>
+              </form>
             </CardContent>
           </Card>
-        </div>
+        ) : null}
       </section>
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Your workspaces</h2>
-            <p className="neo-section-subtitle">
-              Workspaces are only listed when your profile is a member.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Your workspaces</h2>
           <Badge>{workspaceContext.workspaces.length} total</Badge>
         </div>
         <Card>
-          <CardHeader>
-            <CardTitle>Workspace access</CardTitle>
-            <CardDescription>
-              The active workspace is used for team membership actions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             {workspaceContext.workspaces.length > 0 ? (
               <Table>
                 <TableHeader>
@@ -275,16 +226,11 @@ export default function SettingsView({
 
       <section className="neo-section" id="appearance">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Theme palette</h2>
-            <p className="neo-section-subtitle">
-              Choose the visual tone for your workspace.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Appearance</h2>
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Appearance</CardTitle>
+            <CardTitle>Theme</CardTitle>
             <CardDescription>
               Theme preferences sync with your profile across devices.
             </CardDescription>
@@ -361,128 +307,37 @@ export default function SettingsView({
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Templates and notifications</h2>
-            <p className="neo-section-subtitle">
-              Project templates saved from project pages and recent account
-              alerts.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Project templates</h2>
+          <Badge>{templates.length} saved</Badge>
         </div>
-        <div className="neo-grid">
-          <Card>
-            <CardHeader>
-              <CardTitle>Project templates</CardTitle>
-              <CardDescription>
-                Reusable project starting points.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              {templates.length > 0 ? (
-                templates.map((template) => (
-                  <div className="neo-workspace-focus" key={template.id}>
-                    <div>
-                      <span>{template.taskCount} tasks</span>
-                      <strong>{template.name}</strong>
-                      <p>{template.description || "No description."}</p>
-                    </div>
-                    <Badge>
-                      {new Date(template.createdAt).toLocaleDateString()}
-                    </Badge>
+        <Card>
+          <CardContent className="grid gap-3 pt-6">
+            {templates.length > 0 ? (
+              templates.map((template) => (
+                <div className="neo-workspace-focus" key={template.id}>
+                  <div>
+                    <span>{template.taskCount} tasks</span>
+                    <strong>{template.name}</strong>
+                    <p>{template.description || "No description."}</p>
                   </div>
-                ))
-              ) : (
-                <p className="neo-muted-copy">
-                  Save a project as a template from its detail page.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Notifications</CardTitle>
-              <CardDescription>
-                Recent updates tied to your profile.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              {notifications.length > 0 ? (
-                notifications.map((notification) => (
-                  <div className="neo-workspace-focus" key={notification.id}>
-                    <div>
-                      <span>{notification.readAt ? "Read" : "Unread"}</span>
-                      <strong>{notification.title}</strong>
-                      <p>{notification.body}</p>
-                      {notification.invite ? (
-                        <p>Role: {formatRoleLabel(notification.invite.role)}</p>
-                      ) : null}
-                    </div>
-                    <div className="grid gap-2">
-                      <Badge>
-                        {new Date(notification.createdAt).toLocaleDateString()}
-                      </Badge>
-                      {notification.invite?.status === "pending" ? (
-                        <div className="neo-invite-actions">
-                          <form action={respondToWorkspaceInvite}>
-                            <input
-                              type="hidden"
-                              name="inviteId"
-                              value={notification.invite.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="response"
-                              value="accepted"
-                            />
-                            <input
-                              type="hidden"
-                              name="redirectPath"
-                              value="/settings"
-                            />
-                            <SubmitButton
-                              size="sm"
-                              type="submit"
-                              pendingLabel="Accepting…"
-                            >
-                              <NeoIcon name="check" size={16} /> Accept
-                            </SubmitButton>
-                          </form>
-                          <form action={respondToWorkspaceInvite}>
-                            <input
-                              type="hidden"
-                              name="inviteId"
-                              value={notification.invite.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="response"
-                              value="declined"
-                            />
-                            <input
-                              type="hidden"
-                              name="redirectPath"
-                              value="/settings"
-                            />
-                            <SubmitButton
-                              size="sm"
-                              variant="neutral"
-                              type="submit"
-                              pendingLabel="Declining…"
-                            >
-                              Decline
-                            </SubmitButton>
-                          </form>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="neo-muted-copy">No notifications yet.</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                  <Badge>
+                    {new Date(template.createdAt).toLocaleDateString()}
+                  </Badge>
+                </div>
+              ))
+            ) : (
+              <p className="neo-muted-copy">
+                Save a project as a template from its detail page.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        {notifications.length > 0 ? (
+          <p className="neo-section-subtitle">
+            Notifications and invites are managed in{" "}
+            <Link href="/team#team-notifications">Team</Link>.
+          </p>
+        ) : null}
       </section>
     </>
   );
