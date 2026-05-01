@@ -132,11 +132,7 @@ export default function ProjectDetailsView({
             <>
               <CreateTaskDialog project={project} />
             </>
-          ) : (
-            <Button type="button" variant="neutral" disabled>
-              Read only
-            </Button>
-          )}
+          ) : null}
           <Button asChild variant="neutral">
             <Link href={`/projects/${project.id}/report`}>
               <NeoIcon name="download" size={18} /> PDF report
@@ -288,6 +284,7 @@ export default function ProjectDetailsView({
             </CardContent>
           </Card>
 
+          {project.canManageLabels || project.canCreateTemplates ? (
           <Card>
             <CardHeader>
               <CardTitle>Project tools</CardTitle>
@@ -325,11 +322,9 @@ export default function ProjectDetailsView({
                 </SubmitButton>
               </form>
               ) : null}
-              {!project.canManageLabels && !project.canCreateTemplates ? (
-                <p className="neo-muted-copy">Project tools are available to owners, admins, and managers.</p>
-              ) : null}
             </CardContent>
           </Card>
+          ) : null}
         </div>
       </section>
 

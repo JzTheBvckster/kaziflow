@@ -68,11 +68,11 @@ import {
   HoverCardTrigger,
 } from "@/src/components/ui/hover-card";
 
-import { feedItems } from "@/src/features/dashboard/data";
 import { navItems } from "@/src/features/dashboard/navigation";
 import { ThemeProvider } from "@/src/features/dashboard/theme";
 import { showProductionPlaceholder } from "@/src/components/production-placeholder";
 import { switchActiveWorkspace } from "@/src/features/workspaces/actions";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type { UserThemePreference } from "@/src/features/dashboard/types";
 import type { WorkspaceContext } from "@/src/features/workspaces/types";
 
@@ -141,6 +141,10 @@ function DashboardShellContent({
   const [isSwitchingWorkspace, startWorkspaceSwitch] = useTransition();
   const initials = getInitials(initialProfile.name, initialProfile.email);
   const activeWorkspace = workspaceContext.activeWorkspace;
+  const canInviteMembers = canWorkspace(activeWorkspace?.role, "inviteMembers");
+  const canCreateProject = canWorkspace(activeWorkspace?.role, "createProject");
+  const canCreateTask = canWorkspace(activeWorkspace?.role, "createTask");
+  const showWorkspaceAdminDetails = canInviteMembers || canCreateProject;
 
   const activePage = useMemo(
     () =>
@@ -268,27 +272,22 @@ function DashboardShellContent({
                     </Link>
                   </Button>
                 )}
-                {activeWorkspace ? (
-                  <p>{activeWorkspace.memberCount} member workspace</p>
-                ) : (
-                  <p>Create a workspace to unlock member management.</p>
-                )}
+                {showWorkspaceAdminDetails ? (
+                  <p>{activeWorkspace?.memberCount ?? 0} member workspace</p>
+                ) : null}
               </div>
-              <div className="neo-sidebar-summary">
-                <div>
-                  <span>Workspaces</span>
-                  <strong>{workspaceContext.workspaces.length}</strong>
+              {showWorkspaceAdminDetails ? (
+                <div className="neo-sidebar-summary">
+                  <div>
+                    <span>Workspaces</span>
+                    <strong>{workspaceContext.workspaces.length}</strong>
+                  </div>
+                  <div>
+                    <span>Members here</span>
+                    <strong>{activeWorkspace?.memberCount ?? 0}</strong>
+                  </div>
                 </div>
-                <div>
-                  <span>Members here</span>
-                  <strong>{activeWorkspace?.memberCount ?? 0}</strong>
-                </div>
-              </div>
-              <ul className="neo-sidebar-feed">
-                {feedItems.slice(0, 3).map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              ) : null}
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
@@ -315,7 +314,11 @@ function DashboardShellContent({
             </HoverCardTrigger>
             <HoverCardContent>
               <p className="font-heading">{initialProfile.email}</p>
-              <p className="text-sm">Authenticated workspace session.</p>
+              {activeWorkspace ? (
+                <p className="text-sm">
+                  {formatRoleLabel(activeWorkspace.role)} in {activeWorkspace.name}
+                </p>
+              ) : null}
             </HoverCardContent>
           </HoverCard>
           <form
@@ -357,26 +360,30 @@ function DashboardShellContent({
           </div>
 
           <div className="neo-actions">
-            <Menubar>
-              <MenubarMenu>
-                <MenubarTrigger>
-                  <NeoIcon name="apps" size={18} />
-                  <span className="neo-command-label">Command</span>
-                </MenubarTrigger>
-                <MenubarContent>
-                  <MenubarItem onClick={showProductionPlaceholder}>
-                    New task
-                  </MenubarItem>
-                  <MenubarItem onClick={() => goTo("/projects")}>
-                    Open projects
-                  </MenubarItem>
-                  <MenubarSeparator />
-                  <MenubarItem onClick={() => goTo("/settings")}>
-                    Settings
-                  </MenubarItem>
-                </MenubarContent>
-              </MenubarMenu>
-            </Menubar>
+            {canCreateTask || canCreateProject ? (
+              <Menubar>
+                <MenubarMenu>
+                  <MenubarTrigger>
+                    <NeoIcon name="apps" size={18} />
+                    <span className="neo-command-label">Command</span>
+                  </MenubarTrigger>
+                  <MenubarContent>
+                    {canCreateTask ? (
+                      <MenubarItem onClick={showProductionPlaceholder}>
+                        New task
+                      </MenubarItem>
+                    ) : null}
+                    <MenubarItem onClick={() => goTo("/projects")}>
+                      Open projects
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem onClick={() => goTo("/settings")}>
+                      Settings
+                    </MenubarItem>
+                  </MenubarContent>
+                </MenubarMenu>
+              </Menubar>
+            ) : null}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -399,19 +406,21 @@ function DashboardShellContent({
           <div className="neo-page">{children}</div>
         </ScrollArea>
 
-        <footer className="neo-footer">
+        <footer className={showWorkspaceAdminDetails ? "neo-footer" : "neo-footer is-minimal"}>
           <span>Copyright 2026 KaziFlow</span>
-          <nav className="neo-footer-links" aria-label="Footer links">
-            {["Privacy", "Terms", "Support", "Status"].map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={showProductionPlaceholder}
-              >
-                {item}
-              </button>
-            ))}
-          </nav>
+          {showWorkspaceAdminDetails ? (
+            <nav className="neo-footer-links" aria-label="Footer links">
+              {["Privacy", "Terms", "Support", "Status"].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={showProductionPlaceholder}
+                >
+                  {item}
+                </button>
+              ))}
+            </nav>
+          ) : null}
         </footer>
       </section>
     </main>
@@ -430,4 +439,8 @@ function getInitials(name: string, email: string) {
   }
 
   return email.slice(0, 2).toUpperCase();
+}
+
+function formatRoleLabel(role: string) {
+  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }

@@ -134,6 +134,8 @@ export default function TeamView({
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const activeWorkspace = workspaceContext.activeWorkspace;
   const canAddMembers = canWorkspace(activeWorkspace?.role, "inviteMembers");
+  const canSeeTeamOperations =
+    canAddMembers || canWorkspace(activeWorkspace?.role, "assignTask");
   const ownerCount = members.filter((member) => member.role === "owner").length;
   const actionableInvites = notifications.filter(
     (item) => item.invite?.status === "pending",
@@ -310,21 +312,24 @@ export default function TeamView({
           </div>
           <Badge>{memberCountLabel} members</Badge>
         </div>
-        <div className="neo-metric-strip" aria-label="Member summary">
-          <div>
-            <span>Active workspace</span>
-            <strong>{activeWorkspace ? "1" : "0"}</strong>
+        {canSeeTeamOperations ? (
+          <div className="neo-metric-strip" aria-label="Member summary">
+            <div>
+              <span>Active workspace</span>
+              <strong>{activeWorkspace ? "1" : "0"}</strong>
+            </div>
+            <div>
+              <span>Owners</span>
+              <strong>{ownerCount}</strong>
+            </div>
+            <div>
+              <span>Members</span>
+              <strong>{members.length}</strong>
+            </div>
           </div>
-          <div>
-            <span>Owners</span>
-            <strong>{ownerCount}</strong>
-          </div>
-          <div>
-            <span>Members</span>
-            <strong>{members.length}</strong>
-          </div>
-        </div>
+        ) : null}
         <div className="neo-grid">
+          {canAddMembers ? (
           <Card>
             <CardHeader>
               <CardTitle>Email invite</CardTitle>
@@ -461,6 +466,7 @@ export default function TeamView({
               )}
             </CardContent>
           </Card>
+          ) : null}
 
           <Card className="neo-panel-large">
             <CardHeader>
@@ -701,6 +707,7 @@ export default function TeamView({
           </Card>
         ) : null}
         <div className="neo-grid">
+          {canAddMembers ? (
           <Card>
             <CardHeader>
               <CardTitle>Team announcement</CardTitle>
@@ -756,6 +763,8 @@ export default function TeamView({
               )}
             </CardContent>
           </Card>
+          ) : null}
+          {canAddMembers ? (
           <Card>
             <CardHeader>
               <CardTitle>Email invites</CardTitle>
@@ -790,6 +799,7 @@ export default function TeamView({
               )}
             </CardContent>
           </Card>
+          ) : null}
 
           <Card id="team-notifications">
             <CardHeader>
@@ -884,6 +894,8 @@ export default function TeamView({
         </div>
       </section>
 
+      {canSeeTeamOperations ? (
+        <>
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
@@ -1001,6 +1013,10 @@ export default function TeamView({
         )}
       </section>
 
+        </>
+      ) : null}
+
+      {canAddMembers ? (
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
@@ -1099,6 +1115,7 @@ export default function TeamView({
           </Card>
         </div>
       </section>
+      ) : null}
     </>
   );
 }

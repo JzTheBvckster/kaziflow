@@ -29,6 +29,7 @@ import {
   createWorkspace,
   respondToWorkspaceInvite,
 } from "@/src/features/workspaces/actions";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type {
   NotificationSummary,
   WorkspaceContext,
@@ -53,6 +54,12 @@ export default function SettingsView({
   const { theme, effectiveTheme, setTheme, palette, palettes, setPalette, isSaving } =
     useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
+  const canCreateWorkspace =
+    !activeWorkspace || canWorkspace(activeWorkspace.role, "createWorkspace");
+  const canSeeWorkspaceAdminDetails = canWorkspace(
+    activeWorkspace?.role,
+    "inviteMembers",
+  );
   const ownedWorkspaceCount = workspaceContext.workspaces.filter(
     (workspace) => workspace.role === "owner",
   ).length;
@@ -119,6 +126,7 @@ export default function SettingsView({
           </div>
         </div>
         <div className="neo-grid">
+          {canCreateWorkspace ? (
           <Card>
             <CardHeader>
               <CardTitle>Create workspace</CardTitle>
@@ -148,6 +156,7 @@ export default function SettingsView({
               </form>
             </CardContent>
           </Card>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -165,11 +174,13 @@ export default function SettingsView({
                   </strong>
                 </div>
                 <Badge>{activeWorkspace?.role || "No role"}</Badge>
-                <p>
-                  {activeWorkspace
-                    ? `${activeWorkspace.memberCount} member${activeWorkspace.memberCount === 1 ? "" : "s"} can access this workspace.`
-                    : "Create a workspace to start organizing projects and members."}
-                </p>
+                {canSeeWorkspaceAdminDetails ? (
+                  <p>
+                    {activeWorkspace
+                      ? `${activeWorkspace.memberCount} member${activeWorkspace.memberCount === 1 ? "" : "s"} can access this workspace.`
+                      : "Create a workspace to start organizing projects and members."}
+                  </p>
+                ) : null}
               </div>
             </CardContent>
           </Card>
@@ -200,7 +211,7 @@ export default function SettingsView({
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Members</TableHead>
+                    {canSeeWorkspaceAdminDetails ? <TableHead>Members</TableHead> : null}
                     <TableHead>State</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -225,7 +236,9 @@ export default function SettingsView({
                       <TableCell>
                         <Badge>{workspace.role}</Badge>
                       </TableCell>
-                      <TableCell>{workspace.memberCount}</TableCell>
+                      {canSeeWorkspaceAdminDetails ? (
+                        <TableCell>{workspace.memberCount}</TableCell>
+                      ) : null}
                       <TableCell>
                         {workspace.id === activeWorkspace?.id ? (
                           <Badge>Active</Badge>

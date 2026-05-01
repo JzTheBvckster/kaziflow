@@ -21,11 +21,13 @@ import {
 import { NeoIcon, type NeoIconName } from "@/src/components/ui/neo-icon";
 import type { DashboardOverview } from "@/src/features/dashboard/types";
 import { respondToWorkspaceInvite } from "@/src/features/workspaces/actions";
+import { canWorkspace } from "@/src/features/workspaces/permissions";
 import type { NotificationSummary } from "@/src/features/workspaces/types";
 
 type DashboardHomeProps = {
   overview: DashboardOverview;
   notifications: NotificationSummary[];
+  activeRole: string | null;
 };
 
 const metricIcons: Record<string, NeoIconName> = {
@@ -46,6 +48,7 @@ const priorityChartConfig = {
 export default function DashboardHome({
   overview,
   notifications,
+  activeRole,
 }: DashboardHomeProps) {
   const hasTaskData =
     overview.tasksByStatus.some((item) => item.value > 0) ||
@@ -53,6 +56,8 @@ export default function DashboardHome({
   const pendingInvites = notifications.filter(
     (notification) => notification.invite?.status === "pending",
   );
+  const canSeeMemberWorkload =
+    canWorkspace(activeRole, "assignTask") || canWorkspace(activeRole, "inviteMembers");
 
   return (
     <>
@@ -252,7 +257,8 @@ export default function DashboardHome({
         </div>
       </section>
 
-      <section className="neo-section">
+      {canSeeMemberWorkload ? (
+        <section className="neo-section">
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Tasks Per Member</h2>
@@ -300,6 +306,7 @@ export default function DashboardHome({
           </Card>
         )}
       </section>
+      ) : null}
     </>
   );
 }

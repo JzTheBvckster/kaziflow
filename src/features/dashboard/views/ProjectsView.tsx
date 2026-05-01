@@ -65,6 +65,7 @@ export default function ProjectsView({
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"recent" | "name" | "tasks">("recent");
   const totalTasks = projects.reduce((total, project) => total + project.taskCount, 0);
+  const canSeeProjectSummary = canManageProjects || canDeleteProjects;
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleProjects = useMemo(() => {
     const filteredProjects = normalizedQuery
@@ -95,16 +96,19 @@ export default function ProjectsView({
           <Badge className="mb-4">Project control</Badge>
           <h1>Projects</h1>
           <p>
-            Create, review, edit, and archive active-workspace projects without
-            leaving the operating view.
+            {canManageProjects
+              ? "Create, review, edit, and archive active-workspace projects."
+              : "Review active-workspace projects and open the work you can access."}
           </p>
         </div>
-        <div className="neo-hero-actions">
-          <CreateProjectDialog
-            hasActiveWorkspace={hasActiveWorkspace}
-            canManageProjects={canManageProjects}
-          />
-        </div>
+        {canManageProjects || !hasActiveWorkspace ? (
+          <div className="neo-hero-actions">
+            <CreateProjectDialog
+              hasActiveWorkspace={hasActiveWorkspace}
+              canManageProjects={canManageProjects}
+            />
+          </div>
+        ) : null}
       </section>
 
       {projectSuccess ? (
@@ -123,22 +127,24 @@ export default function ProjectsView({
         </Alert>
       ) : null}
 
-      <section className="neo-section">
-        <div className="neo-metric-strip">
-          <div>
-            <span>Active projects</span>
-            <strong>{projects.length}</strong>
+      {canSeeProjectSummary ? (
+        <section className="neo-section">
+          <div className="neo-metric-strip">
+            <div>
+              <span>Active projects</span>
+              <strong>{projects.length}</strong>
+            </div>
+            <div>
+              <span>Tracked tasks</span>
+              <strong>{totalTasks}</strong>
+            </div>
+            <div>
+              <span>Latest update</span>
+              <strong>{projects[0] ? formatShortDate(projects[0].updatedAt) : "None"}</strong>
+            </div>
           </div>
-          <div>
-            <span>Tracked tasks</span>
-            <strong>{totalTasks}</strong>
-          </div>
-          <div>
-            <span>Latest update</span>
-            <strong>{projects[0] ? formatShortDate(projects[0].updatedAt) : "None"}</strong>
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <section className="neo-section">
         <div className="neo-section-header">
@@ -215,8 +221,6 @@ export default function ProjectsView({
                   ) : null}
                   {canDeleteProjects ? (
                     <ArchiveProjectDialog project={project} />
-                  ) : !canManageProjects ? (
-                    <Badge>Read only</Badge>
                   ) : null}
                 </div>
               </article>
@@ -256,10 +260,12 @@ export default function ProjectsView({
               </p>
             </CardContent>
             <CardFooter>
-              <CreateProjectDialog
-                hasActiveWorkspace={hasActiveWorkspace}
-                canManageProjects={canManageProjects}
-              />
+              {canManageProjects || !hasActiveWorkspace ? (
+                <CreateProjectDialog
+                  hasActiveWorkspace={hasActiveWorkspace}
+                  canManageProjects={canManageProjects}
+                />
+              ) : null}
             </CardFooter>
           </Card>
         )}
@@ -286,11 +292,7 @@ function CreateProjectDialog({
   }
 
   if (!canManageProjects) {
-    return (
-      <Button type="button" variant="neutral" disabled>
-        Owner, admin, or manager only
-      </Button>
-    );
+    return null;
   }
 
   return (
