@@ -564,11 +564,19 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
                 laneTasks.map((task) => (
                   <article
                     draggable={task.canUpdate || project.canReviewTasks}
-                    className={`neo-kanban-card ${task.canUpdate || project.canReviewTasks ? "is-draggable" : "is-locked"}`}
+                    className={`neo-kanban-card ${task.canUpdate || project.canReviewTasks ? "is-draggable" : "is-locked"} cursor-pointer`}
                     key={task.id}
                     onDragStart={() => {
                       if (task.canUpdate || project.canReviewTasks) {
                         setDraggedTaskId(task.id);
+                      }
+                    }}
+                    onClick={() => {
+                      const el = document.getElementById(`task-${task.id}`);
+                      if (el) {
+                        el.scrollIntoView({ behavior: "smooth", block: "center" });
+                        el.classList.add("neo-highlight-pulse");
+                        setTimeout(() => el.classList.remove("neo-highlight-pulse"), 1500);
                       }
                     }}
                     aria-label={`${task.title}, ${formatEnum(task.status)}`}
@@ -626,7 +634,31 @@ function CalendarView({ project }: { project: ProjectDetails }) {
       {datedTasks.length > 0 ? (
         <div className="neo-calendar-list">
           {datedTasks.map((task) => (
-            <article className="neo-calendar-item" key={task.id}>
+            <article
+              className="neo-calendar-item cursor-pointer hover:opacity-80 transition-opacity"
+              key={task.id}
+              onClick={() => {
+                const el = document.getElementById(`task-${task.id}`);
+                if (el) {
+                  el.scrollIntoView({ behavior: "smooth", block: "center" });
+                  el.classList.add("neo-highlight-pulse");
+                  setTimeout(() => el.classList.remove("neo-highlight-pulse"), 1500);
+                }
+              }}
+              role="link"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  const el = document.getElementById(`task-${task.id}`);
+                  if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    el.classList.add("neo-highlight-pulse");
+                    setTimeout(() => el.classList.remove("neo-highlight-pulse"), 1500);
+                  }
+                }
+              }}
+            >
               <time>{formatDate(task.dueDate || task.updatedAt)}</time>
               <div>
                 <strong>{task.title}</strong>
@@ -668,7 +700,7 @@ function TaskCard({
   const dueState = getDueState(task);
 
   return (
-    <article className={`neo-task-card ${dueState.className}`}>
+    <article id={`task-${task.id}`} className={`neo-task-card ${dueState.className}`}>
       <div className="neo-task-card-main">
         <div>
           <div className="neo-task-eyebrow">

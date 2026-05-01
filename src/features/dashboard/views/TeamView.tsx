@@ -86,13 +86,15 @@ function TeamSignalCard({
   label,
   value,
   detail,
+  href,
 }: {
   label: string;
   value: number;
   detail: string;
+  href?: string;
 }) {
-  return (
-    <Card>
+  const card = (
+    <Card className={href ? "cursor-pointer hover:opacity-80 transition-opacity h-full" : "h-full"}>
       <CardHeader>
         <CardTitle>{label}</CardTitle>
         <CardDescription>{detail}</CardDescription>
@@ -102,6 +104,16 @@ function TeamSignalCard({
       </CardContent>
     </Card>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block h-full" style={{ textDecoration: "none", color: "inherit" }}>
+        {card}
+      </Link>
+    );
+  }
+
+  return card;
 }
 
 type TeamViewProps = {
@@ -578,6 +590,27 @@ export default function TeamView({
                           <TableRow
                             key={member.id}
                             className="hover:bg-muted cursor-pointer"
+                            onClick={() => {
+                              const el = document.getElementById(`workload-${member.profile.id}`);
+                              if (el) {
+                                el.scrollIntoView({ behavior: "smooth", block: "center" });
+                                el.classList.add("neo-highlight-pulse");
+                                setTimeout(() => el.classList.remove("neo-highlight-pulse"), 1500);
+                              }
+                            }}
+                            role="link"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                const el = document.getElementById(`workload-${member.profile.id}`);
+                                if (el) {
+                                  el.scrollIntoView({ behavior: "smooth", block: "center" });
+                                  el.classList.add("neo-highlight-pulse");
+                                  setTimeout(() => el.classList.remove("neo-highlight-pulse"), 1500);
+                                }
+                              }
+                            }}
                           >
                             <TableCell>
                               <div className="neo-member-cell">
@@ -953,26 +986,30 @@ export default function TeamView({
               </div>
             </div>
             <div className="neo-grid">
-              <TeamSignalCard
-                label="Pending invites"
-                value={pendingInvites.length + actionableInvites.length}
-                detail="Sent records and invites waiting for your response"
-              />
-              <TeamSignalCard
-                label="Unread alerts"
-                value={unreadNotifications.length}
-                detail="Notifications waiting for you"
-              />
-              <TeamSignalCard
-                label="Open tasks"
-                value={openTaskCount}
-                detail="Assigned or unassigned active tasks"
-              />
-              <TeamSignalCard
-                label="Overdue tasks"
-                value={overdueTaskCount}
-                detail="Open tasks past due date"
-              />
+<TeamSignalCard
+                  label="Pending invites"
+                  value={pendingInvites.length + actionableInvites.length}
+                  detail="Sent records and invites waiting for your response"
+                  href="/team#team-notifications"
+                />
+<TeamSignalCard
+                  label="Unread alerts"
+                  value={unreadNotifications.length}
+                  detail="Notifications waiting for you"
+                  href="/team#team-notifications"
+                />
+<TeamSignalCard
+                  label="Open tasks"
+                  value={openTaskCount}
+                  detail="Assigned or unassigned active tasks"
+                  href="/team"
+                />
+<TeamSignalCard
+                  label="Overdue tasks"
+                  value={overdueTaskCount}
+                  detail="Open tasks past due date"
+                  href="/team"
+                />
               <Card>
                 <CardHeader>
                   <CardTitle>Capacity meter</CardTitle>
@@ -1004,7 +1041,7 @@ export default function TeamView({
             {filteredWorkloads.length > 0 ? (
               <div className="neo-grid">
                 {filteredWorkloads.map((member) => (
-                  <Card key={member.profileId || "unassigned"}>
+                  <Card key={member.profileId || "unassigned"} id={`workload-${member.profileId || "unassigned"}`} className="transition-shadow">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-3">
                         <Avatar>

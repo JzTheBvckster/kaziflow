@@ -191,7 +191,7 @@ export default function ProjectsView({
           <div className="neo-project-card-grid">
             {visibleProjects.map((project) => (
               <article className="neo-project-card" key={project.id}>
-                <div className="neo-project-card-header">
+                <Link href={`/projects/${project.id}`} className="neo-project-card-header hover:opacity-80 transition-opacity block" style={{ textDecoration: "none", color: "inherit" }}>
                   <div>
                     <h3>{project.title}</h3>
                     <p>{project.description || "No description yet."}</p>
@@ -199,7 +199,7 @@ export default function ProjectsView({
                   <Badge className={project.taskCount > 0 ? "neo-count-badge" : ""}>
                     {project.taskCount} task{project.taskCount === 1 ? "" : "s"}
                   </Badge>
-                </div>
+                </Link>
                 {canSeeProjectSummary ? (
                   <>
                     <div className="neo-project-card-signal">

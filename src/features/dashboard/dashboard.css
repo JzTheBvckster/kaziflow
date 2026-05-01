@@ -1059,6 +1059,15 @@
   }
 }
 
+/* Highlight animation for scroll targets */
+.neo-highlight-pulse {
+  animation: neo-highlight-pulse 1.5s ease-out forwards;
+}
+@keyframes neo-highlight-pulse {
+  0% { background-color: var(--accent); }
+  100% { background-color: transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neo-loading-dot,
   [data-slot="skeleton"] {
