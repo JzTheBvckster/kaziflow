@@ -303,16 +303,16 @@ export default function TeamView({
 
       <section className="neo-section">
         {workspaceSuccess ? (
-          <Alert>
+          <Alert className="animate-in fade-in zoom-in duration-300">
             <NeoIcon name="check" size={24} />
             <AlertTitle>Member updated</AlertTitle>
             <AlertDescription>{workspaceSuccess}</AlertDescription>
           </Alert>
         ) : null}
         {workspaceError ? (
-          <Alert>
-            <NeoIcon name="attention" size={24} />
-            <AlertTitle>Member action failed</AlertTitle>
+          <Alert className="animate-in fade-in zoom-in duration-300 border-danger/50 bg-danger/10">
+            <NeoIcon name="attention" size={24} className="text-danger" />
+            <AlertTitle className="text-danger">Member action failed</AlertTitle>
             <AlertDescription>{workspaceError}</AlertDescription>
           </Alert>
         ) : null}

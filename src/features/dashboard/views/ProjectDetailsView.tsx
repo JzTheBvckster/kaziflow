@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { cn } from "@/src/lib/utils";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
@@ -145,13 +146,20 @@ export default function ProjectDetailsView({
         </div>
       </section>
 
-      {projectSuccess ? (
-        <Alert>
-          <NeoIcon name="check" size={24} />
-          <AlertTitle>Project updated</AlertTitle>
-          <AlertDescription>{projectSuccess}</AlertDescription>
-        </Alert>
-      ) : null}
+        {projectSuccess ? (
+          <Alert className="animate-in fade-in zoom-in duration-300">
+            <NeoIcon name="check" size={24} />
+            <AlertTitle>Project updated</AlertTitle>
+            <AlertDescription>{projectSuccess}</AlertDescription>
+          </Alert>
+        ) : null}
+        {projectError ? (
+          <Alert className="animate-in fade-in zoom-in duration-300 border-danger/50 bg-danger/10">
+            <NeoIcon name="attention" size={24} className="text-danger" />
+            <AlertTitle className="text-danger">Action failed</AlertTitle>
+            <AlertDescription>{projectError}</AlertDescription>
+          </Alert>
+        ) : null}
 
       {projectError ? (
         <Alert>
@@ -543,7 +551,7 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
         </div>
         <Badge>{isPending ? "Moving…" : "Live board"}</Badge>
       </div>
-      <div className="neo-kanban-board">
+      <div className={cn("neo-kanban-board transition-opacity duration-300", isPending && "opacity-60")}>
         {taskStatusOptions.map((status) => {
           const laneTasks = project.tasks.filter(
             (task) => task.status === status.value,

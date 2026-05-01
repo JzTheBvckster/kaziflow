@@ -112,7 +112,7 @@ export default function ProjectsView({
       </section>
 
       {projectSuccess ? (
-        <Alert>
+        <Alert className="animate-in fade-in zoom-in duration-300">
           <NeoIcon name="check" size={24} />
           <AlertTitle>Project updated</AlertTitle>
           <AlertDescription>{projectSuccess}</AlertDescription>
@@ -120,9 +120,9 @@ export default function ProjectsView({
       ) : null}
 
       {projectError ? (
-        <Alert>
-          <NeoIcon name="attention" size={24} />
-          <AlertTitle>Project needs attention</AlertTitle>
+        <Alert className="animate-in fade-in zoom-in duration-300 border-danger/50 bg-danger/10">
+          <NeoIcon name="attention" size={24} className="text-danger" />
+          <AlertTitle className="text-danger">Project needs attention</AlertTitle>
           <AlertDescription>{projectError}</AlertDescription>
         </Alert>
       ) : null}

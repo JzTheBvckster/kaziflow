@@ -20,19 +20,21 @@ export function SubmitButton({
 
   return (
     <Button
-      className={cn(pending ? "is-pending" : "", className)}
+      className={cn(pending ? "is-pending transition-all duration-300" : "", className)}
       disabled={disabled || pending}
       type="submit"
       aria-busy={pending}
       {...props}
     >
       {pending ? (
-        <>
+        <span className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200">
           <span className="neo-loading-dot" aria-hidden="true" />
           {pendingLabel}
-        </>
+        </span>
       ) : (
-        children
+        <span className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200">
+          {children}
+        </span>
       )}
     </Button>
   );
