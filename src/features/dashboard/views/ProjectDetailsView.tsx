@@ -78,6 +78,8 @@ export default function ProjectDetailsView({
     (project.taskFilters.status ? 1 : 0) +
     (project.taskFilters.assigneeId ? 1 : 0);
   const taskStats = getTaskStats(project.tasks);
+  const compactMemberView =
+    project.requiresOwnerReview && !project.canAssignTasks && !project.canReviewTasks;
 
   useEffect(() => {
     const supabase = createOptionalClient();
@@ -157,6 +159,7 @@ export default function ProjectDetailsView({
         </Alert>
       ) : null}
 
+      {!compactMemberView ? (
       <section className="neo-section">
         <div className="neo-metric-strip">
           <div>
@@ -177,7 +180,9 @@ export default function ProjectDetailsView({
           </div>
         </div>
       </section>
+      ) : null}
 
+      {!compactMemberView ? (
       <section className="neo-section">
         <div className="neo-priority-strip" aria-label="Project task health">
           <div>
@@ -202,9 +207,11 @@ export default function ProjectDetailsView({
           </div>
         </div>
       </section>
+      ) : null}
 
       <section className="neo-section">
-        <div className="neo-project-overview">
+        <div className={compactMemberView ? "neo-project-overview is-compact" : "neo-project-overview"}>
+          {!compactMemberView ? (
           <Card>
             <CardHeader>
               <CardTitle>Project details</CardTitle>
@@ -229,6 +236,7 @@ export default function ProjectDetailsView({
               />
             </CardContent>
           </Card>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -328,9 +336,14 @@ export default function ProjectDetailsView({
         </div>
       </section>
 
-      <KanbanBoard project={project} />
-      <CalendarView project={project} />
+      {!compactMemberView ? (
+      <>
+        <KanbanBoard project={project} />
+        <CalendarView project={project} />
+      </>
+      ) : null}
 
+      {!compactMemberView ? (
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
@@ -342,14 +355,16 @@ export default function ProjectDetailsView({
         </div>
         <ActivityLog activities={project.recentActivity} emptyLabel="No project activity yet." />
       </section>
+      ) : null}
 
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Project Tasks</h2>
             <p className="neo-section-subtitle">
-              Create, assign, prioritize, schedule, and move tasks through the
-              work lane.
+              {compactMemberView
+                ? "Update your assigned work. Done tasks go to owner review automatically."
+                : "Create, assign, prioritize, schedule, and move tasks through the work lane."}
             </p>
           </div>
           <Badge>{activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}</Badge>
@@ -489,10 +504,14 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
               {laneTasks.length > 0 ? (
                 laneTasks.map((task) => (
                   <article
-                    draggable={task.canUpdate}
-                    className={`neo-kanban-card ${task.canUpdate ? "is-draggable" : "is-locked"}`}
+                    draggable={task.canUpdate || project.canReviewTasks}
+                    className={`neo-kanban-card ${task.canUpdate || project.canReviewTasks ? "is-draggable" : "is-locked"}`}
                     key={task.id}
-                    onDragStart={() => task.canUpdate && setDraggedTaskId(task.id)}
+                    onDragStart={() => {
+                      if (task.canUpdate || project.canReviewTasks) {
+                        setDraggedTaskId(task.id);
+                      }
+                    }}
                     aria-label={`${task.title}, ${formatEnum(task.status)}`}
                   >
                     <strong>{task.title}</strong>
@@ -571,9 +590,11 @@ function TaskCard({
   project: ProjectDetails;
   task: ProjectTaskSummary;
 }) {
-  const canEditTaskFields = task.canUpdate;
+  const compactTaskView =
+    project.requiresOwnerReview && !project.canAssignTasks && !project.canReviewTasks;
+  const canEditTaskFields = task.canUpdate || project.canReviewTasks;
   const canEditAssignee = project.canAssignTasks;
-  const canSubmitTaskUpdate = canEditTaskFields || canEditAssignee;
+  const canSubmitTaskUpdate = canEditTaskFields || canEditAssignee || project.canReviewTasks;
   const dueState = getDueState(task);
 
   return (
@@ -586,6 +607,9 @@ function TaskCard({
               {formatEnum(task.priority)} priority
             </Badge>
             {task.canUpdate ? <Badge variant="neutral">Assigned to you</Badge> : null}
+            {project.canReviewTasks && task.status === "IN_REVIEW" ? (
+              <Badge variant="neutral">Needs review</Badge>
+            ) : null}
           </div>
           <h3>{task.title}</h3>
           <p>{task.description || "No task description."}</p>
@@ -616,6 +640,8 @@ function TaskCard({
           <dt>Due</dt>
           <dd>{task.dueDate ? formatDate(task.dueDate) : "No due date"}</dd>
         </div>
+        {!compactTaskView ? (
+          <>
         <div>
           <dt>Updated</dt>
           <dd>{formatDate(task.updatedAt)}</dd>
@@ -624,6 +650,8 @@ function TaskCard({
           <dt>Time</dt>
           <dd>{formatMinutes(task.totalMinutes)}</dd>
         </div>
+          </>
+        ) : null}
       </dl>
 
       {canSubmitTaskUpdate ? (
@@ -640,9 +668,11 @@ function TaskCard({
               defaultValue={task.status}
               disabled={!canEditTaskFields}
             >
-              {taskStatusOptions.map((option) => (
+              {getTaskStatusOptions(project, task).map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {project.requiresOwnerReview && !project.canReviewTasks && option.value === "DONE"
+                    ? "Done - submit for review"
+                    : option.label}
                 </option>
               ))}
             </select>
@@ -708,7 +738,9 @@ function TaskCard({
         </div>
       </div>
 
-      <TaskResourcePanel project={project} task={task} />
+      {!compactTaskView ? (
+        <TaskResourcePanel project={project} task={task} />
+      ) : null}
     </article>
   );
 }
@@ -1096,6 +1128,19 @@ function getStatusClass(status: string) {
 
 function getPriorityClass(priority: string) {
   return `neo-priority-badge is-${priority.toLowerCase()}`;
+}
+
+function getTaskStatusOptions(
+  project: ProjectDetails,
+  task: ProjectTaskSummary,
+) {
+  if (!project.requiresOwnerReview || project.canReviewTasks) {
+    return taskStatusOptions;
+  }
+
+  return taskStatusOptions.filter(
+    (option) => option.value !== "DONE" || task.status !== "IN_REVIEW",
+  );
 }
 
 function getDueState(task: ProjectTaskSummary) {

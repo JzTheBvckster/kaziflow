@@ -574,6 +574,10 @@
   align-items: start;
 }
 
+.neo-project-overview.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .neo-detail-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }

@@ -311,6 +311,7 @@ async function requireProjectMembership(projectId: string) {
     canDeleteProject: canWorkspace(currentMembership?.role, "deleteProject"),
     canCreateTask: canWorkspace(currentMembership?.role, "createTask"),
     canAssignTask: canWorkspace(currentMembership?.role, "assignTask"),
+    canReviewTask: currentMembership?.role === "owner",
     canUpdateOwnTask: canWorkspace(currentMembership?.role, "updateOwnTask"),
     canComment: canWorkspace(currentMembership?.role, "comment"),
     canViewProject: canWorkspace(currentMembership?.role, "viewProject"),
@@ -427,6 +428,46 @@ function buildTaskUpdateSummary(input: {
   return changes.length > 0
     ? `Updated ${changes.join(", ")}.`
     : "Reviewed task details.";
+}
+
+function getReviewStatusForRole(
+  requestedStatus: TaskStatusValue,
+  canApproveDone: boolean,
+): TaskStatusValue {
+  if (requestedStatus === "DONE" && !canApproveDone) {
+    return "IN_REVIEW";
+  }
+
+  return requestedStatus;
+}
+
+async function notifyWorkspaceOwnersForReview(input: {
+  workspaceId: string;
+  actorId: string;
+  taskTitle: string;
+  projectTitle: string;
+}) {
+  const owners = await prisma.workspaceMember.findMany({
+    where: {
+      workspaceId: input.workspaceId,
+      role: "owner",
+      NOT: { profileId: input.actorId },
+    },
+    select: { profileId: true },
+  });
+
+  if (owners.length === 0) {
+    return;
+  }
+
+  await prisma.notification.createMany({
+    data: owners.map((owner) => ({
+      workspaceId: input.workspaceId,
+      recipientId: owner.profileId,
+      title: "Task ready for review",
+      body: `"${input.taskTitle}" in "${input.projectTitle}" is ready for owner review.`,
+    })),
+  });
 }
 
 function summarizeProject(project: {
@@ -592,9 +633,11 @@ export async function getProjectDetails(
     canManageTasks: projectMembership.canUpdateOwnTask,
     canCreateTasks: projectMembership.canCreateTask,
     canAssignTasks: projectMembership.canAssignTask,
+    canReviewTasks: projectMembership.canReviewTask,
     canComment: projectMembership.canComment,
     canManageLabels: projectMembership.canAssignTask,
     canCreateTemplates: projectMembership.canCreateProject,
+    requiresOwnerReview: !projectMembership.canReviewTask,
     taskFilters,
     workspace: {
       id: project.workspace.id,
@@ -976,6 +1019,10 @@ export async function updateTask(formData: FormData) {
   }
 
   const nextDueDate = dueDate.data ? new Date(`${dueDate.data}T12:00:00.000Z`) : null;
+  const nextStatus = getReviewStatusForRole(
+    status.data,
+    projectMembership.canReviewTask,
+  );
 
   const updated = await prisma.$transaction(async (tx) => {
     const existingTask = await tx.task.findFirst({
@@ -1005,17 +1052,21 @@ export async function updateTask(formData: FormData) {
       return "forbidden-assign" as const;
     }
 
-    if (!projectMembership.canUpdateOwnTask && !isChangingAssignee) {
+    if (
+      !projectMembership.canUpdateOwnTask &&
+      !isChangingAssignee &&
+      !projectMembership.canReviewTask
+    ) {
       return "forbidden-update" as const;
     }
 
-    if (!isOwnTask && !isChangingAssignee) {
+    if (!isOwnTask && !isChangingAssignee && !projectMembership.canReviewTask) {
       return "forbidden-update" as const;
     }
 
-    if (!isOwnTask && isChangingAssignee) {
+    if (!isOwnTask && isChangingAssignee && !projectMembership.canReviewTask) {
       const onlyAssignmentChanged =
-        existingTask.status === status.data &&
+        existingTask.status === nextStatus &&
         existingTask.priority === priority.data &&
         existingTask.dueDate?.toISOString() === nextDueDate?.toISOString();
 
@@ -1027,7 +1078,7 @@ export async function updateTask(formData: FormData) {
     const updatedTask = await tx.task.update({
       where: { id: existingTask.id },
       data: {
-        status: status.data,
+        status: nextStatus,
         priority: priority.data,
         dueDate: nextDueDate,
         assigneeId: validAssigneeId,
@@ -1068,6 +1119,21 @@ export async function updateTask(formData: FormData) {
       });
     }
 
+    if (
+      status.data === "DONE" &&
+      nextStatus === "IN_REVIEW" &&
+      existingTask.status !== "IN_REVIEW"
+    ) {
+      await tx.taskActivity.create({
+        data: {
+          action: "TASK_UPDATED",
+          summary: `Submitted "${updatedTask.title}" for owner review.`,
+          taskId: updatedTask.id,
+          actorId: projectMembership.user.id,
+        },
+      });
+    }
+
     return updatedTask;
   });
 
@@ -1083,8 +1149,30 @@ export async function updateTask(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "You can only update tasks assigned to you.", filters);
   }
 
+  if (
+    status.data === "DONE" &&
+    updated.status === "IN_REVIEW" &&
+    !projectMembership.canReviewTask
+  ) {
+    await notifyWorkspaceOwnersForReview({
+      workspaceId: projectMembership.project.workspaceId,
+      actorId: projectMembership.user.id,
+      taskTitle: updated.title,
+      projectTitle: projectMembership.project.title,
+    });
+  }
+
   revalidatePath("/", "layout");
-  projectTaskRedirect(projectId.data, "success", "Task updated.", filters);
+  projectTaskRedirect(
+    projectId.data,
+    "success",
+    status.data === "DONE" && updated.status === "IN_REVIEW"
+      ? "Task submitted for owner review."
+      : updated.status === "DONE"
+        ? "Task approved as done."
+        : "Task updated.",
+    filters,
+  );
 }
 
 export async function addTaskComment(formData: FormData) {
@@ -1191,31 +1279,69 @@ export async function moveTaskStatus(input: {
     return { ok: false, message: "Task not found in this project." };
   }
 
-  if (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id) {
+  if (
+    !projectMembership.canReviewTask &&
+    (!projectMembership.canUpdateOwnTask || task.assigneeId !== projectMembership.user.id)
+  ) {
     return { ok: false, message: "You can only move tasks assigned to you." };
   }
 
-  if (task.status === status.data) {
+  const nextStatus = getReviewStatusForRole(status.data, projectMembership.canReviewTask);
+
+  if (task.status === nextStatus) {
     return { ok: true, message: "Task already in that lane." };
   }
 
-  await prisma.$transaction([
-    prisma.task.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.task.update({
       where: { id: task.id },
-      data: { status: status.data },
-    }),
-    prisma.taskActivity.create({
+      data: { status: nextStatus },
+    });
+
+    await tx.taskActivity.create({
       data: {
         action: "TASK_UPDATED",
-        summary: `Moved "${task.title}" from ${formatTaskEnum(task.status)} to ${formatTaskEnum(status.data)}.`,
+        summary: `Moved "${task.title}" from ${formatTaskEnum(task.status)} to ${formatTaskEnum(nextStatus)}.`,
         taskId: task.id,
         actorId: projectMembership.user.id,
       },
-    }),
-  ]);
+    });
+
+    if (
+      status.data === "DONE" &&
+      nextStatus === "IN_REVIEW" &&
+      task.status !== "IN_REVIEW"
+    ) {
+      await tx.taskActivity.create({
+        data: {
+          action: "TASK_UPDATED",
+          summary: `Submitted "${task.title}" for owner review.`,
+          taskId: task.id,
+          actorId: projectMembership.user.id,
+        },
+      });
+    }
+  });
+
+  if (status.data === "DONE" && nextStatus === "IN_REVIEW") {
+    await notifyWorkspaceOwnersForReview({
+      workspaceId: projectMembership.project.workspaceId,
+      actorId: projectMembership.user.id,
+      taskTitle: task.title,
+      projectTitle: projectMembership.project.title,
+    });
+  }
 
   revalidatePath("/", "layout");
-  return { ok: true, message: "Task moved." };
+  return {
+    ok: true,
+    message:
+      status.data === "DONE" && nextStatus === "IN_REVIEW"
+        ? "Task submitted for owner review."
+        : nextStatus === "DONE"
+          ? "Task approved as done."
+          : "Task moved.",
+  };
 }
 
 export async function createTaskLabel(formData: FormData) {

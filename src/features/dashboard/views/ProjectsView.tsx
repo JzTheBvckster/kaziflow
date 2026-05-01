@@ -200,14 +200,18 @@ export default function ProjectsView({
                     {project.taskCount} task{project.taskCount === 1 ? "" : "s"}
                   </Badge>
                 </div>
-                <div className="neo-project-card-signal">
-                  <span>Updated {formatRelativeDate(project.updatedAt)}</span>
-                  <span>{project.taskCount > 0 ? "Work in motion" : "Ready for tasks"}</span>
-                </div>
-                <div className="neo-project-card-meta">
-                  <span>Updated {formatDate(project.updatedAt)}</span>
-                  <span>Created {formatDate(project.createdAt)}</span>
-                </div>
+                {canSeeProjectSummary ? (
+                  <>
+                    <div className="neo-project-card-signal">
+                      <span>Updated {formatRelativeDate(project.updatedAt)}</span>
+                      <span>{project.taskCount > 0 ? "Work in motion" : "Ready for tasks"}</span>
+                    </div>
+                    <div className="neo-project-card-meta">
+                      <span>Updated {formatDate(project.updatedAt)}</span>
+                      <span>Created {formatDate(project.createdAt)}</span>
+                    </div>
+                  </>
+                ) : null}
                 <div className="neo-project-actions">
                   <Button asChild>
                     <Link href={`/projects/${project.id}`}>

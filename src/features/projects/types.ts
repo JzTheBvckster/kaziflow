@@ -148,9 +148,11 @@ export type ProjectDetails = ProjectSummary & {
   canManageTasks: boolean;
   canCreateTasks: boolean;
   canAssignTasks: boolean;
+  canReviewTasks: boolean;
   canComment: boolean;
   canManageLabels: boolean;
   canCreateTemplates: boolean;
+  requiresOwnerReview: boolean;
   taskFilters: ProjectTaskFilters;
   workspace: {
     id: string;
