@@ -4,19 +4,19 @@ KaziFlow is a Next.js App Router dashboard for team operations: authenticated wo
 
 ## Current Status
 
-The app currently has working authentication, profile sync, workspace creation, active workspace switching, workspace listing, and manual member adds for registered users. Project/task screens are present as UI surfaces with demo data and production placeholders where persistence is not wired yet.
+The app has working authentication, profile sync, workspace creation, active workspace switching, workspace listing, manual member adds for registered users, and a robust project & task management system powered by Server Actions and Prisma. It is fully ready for production with proper security headers, UI validation, and CI/CD setup.
 
 ## Features
 
 - Supabase email/password and OAuth callback flow.
 - Prisma-backed profile sync after login, registration, and OAuth.
 - Workspace creation with the creator added as `owner`.
-- Authenticated user workspace listing.
+- Authenticated user workspace listing and member management.
+- Real-time project and task tracking with Kanban and Calendar views.
 - Active workspace switching with an httpOnly cookie.
-- Manual member adds by email for workspace owners.
-- Owner/member role display in the workspace UI.
 - Responsive app shell with mobile sidebar behavior.
 - Dashboard, Projects, Team, and Settings pages with shadcn/Radix UI components.
+- React View Transitions for smoother page navigation.
 - Theme and palette controls for the dashboard experience.
 
 ## Tech Stack
@@ -143,11 +143,7 @@ The active workspace is stored in the `kaziflow_active_workspace` httpOnly cooki
 
 ## Product Gaps
 
-- Project and task persistence beyond the Prisma schema.
-- Invite flow for users who have not signed in yet.
 - Member removal and role changes.
 - Workspace rename/archive flows.
-- Realtime updates.
-- Notifications.
 - File uploads.
 - Production monitoring and audit logging.

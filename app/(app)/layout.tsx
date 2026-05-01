@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ViewTransition } from "react";
 
 import DashboardShell from "@/src/features/dashboard/DashboardShell";
 import { createClient } from "@/src/lib/supabase/server";
@@ -45,7 +46,9 @@ export default async function AppLayout({ children }: AppLayoutProps) {
       themePreference={themePreference}
       workspaceContext={workspaceContext}
     >
-      {children}
+      <ViewTransition name="page-content" default="none">
+        {children}
+      </ViewTransition>
     </DashboardShell>
   );
 }
