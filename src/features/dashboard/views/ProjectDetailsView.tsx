@@ -165,36 +165,6 @@ export default function ProjectDetailsView({
 
       {!compactMemberView ? (
         <section className="neo-section">
-          <div className="neo-metric-strip">
-            <div>
-              <span>Tasks</span>
-              <strong>{project.taskCount}</strong>
-            </div>
-            <div>
-              <span>Filtered</span>
-              <strong>{project.tasks.length}</strong>
-            </div>
-            <div>
-              <span>Updated</span>
-              <strong>{formatShortDate(project.updatedAt)}</strong>
-            </div>
-            <div>
-              <span>Tracked</span>
-              <strong>
-                {formatMinutes(
-                  project.tasks.reduce(
-                    (total, task) => total + task.totalMinutes,
-                    0,
-                  ),
-                )}
-              </strong>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {!compactMemberView ? (
-        <section className="neo-section">
           <div className="neo-priority-strip" aria-label="Project task health">
             <div>
               <span>Open</span>
@@ -212,9 +182,16 @@ export default function ProjectDetailsView({
               <p>{taskStats.dueSoon} due soon</p>
             </div>
             <div>
-              <span>Can update</span>
-              <strong>{taskStats.editable}</strong>
-              <p>Assigned to you</p>
+              <span>Tracked time</span>
+              <strong>
+                {formatMinutes(
+                  project.tasks.reduce(
+                    (total, task) => total + task.totalMinutes,
+                    0,
+                  ),
+                )}
+              </strong>
+              <p>Updated {formatShortDate(project.updatedAt)}</p>
             </div>
           </div>
         </section>
@@ -235,35 +212,24 @@ export default function ProjectDetailsView({
           {!compactMemberView ? (
             <Card>
               <CardHeader>
-                <CardTitle>Project details</CardTitle>
-                <CardDescription>Workspace scope and controls.</CardDescription>
+                <CardTitle>Access</CardTitle>
               </CardHeader>
-              <CardContent className="neo-detail-grid">
+              <CardContent>
                 <DetailBlock
-                  label="Workspace"
-                  value={project.workspace.name}
-                  detail={`/${project.workspace.slug}`}
-                />
-                <DetailBlock
-                  label="Access"
-                  value={
+                  label={
                     project.canManageProject
                       ? "Project admin"
                       : project.canCreateTasks
                         ? "Task access"
                         : "Read only"
                   }
-                  detail={
+                  value={
                     project.canManageProject
-                      ? "You can edit or archive this project from the project list."
+                      ? "Edit, archive, and manage tasks"
                       : project.canCreateTasks
-                        ? "You can create tasks and update eligible work in this project."
-                        : "You can view this project."
+                        ? "Create tasks and update eligible work"
+                        : "View only"
                   }
-                />
-                <DetailBlock
-                  label="Description"
-                  value={project.description || "No description"}
                 />
               </CardContent>
             </Card>
@@ -272,9 +238,6 @@ export default function ProjectDetailsView({
           <Card>
             <CardHeader>
               <CardTitle>Task filters</CardTitle>
-              <CardDescription>
-                Narrow this project by status or assignee.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -332,9 +295,6 @@ export default function ProjectDetailsView({
             <Card>
               <CardHeader>
                 <CardTitle>Project tools</CardTitle>
-                <CardDescription>
-                  Labels, templates, and report-ready project data.
-                </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
                 {project.canManageLabels ? (
@@ -401,12 +361,7 @@ export default function ProjectDetailsView({
       {!compactMemberView ? (
         <section className="neo-section">
           <div className="neo-section-header">
-            <div>
-              <h2 className="neo-section-title">Recent Updates</h2>
-              <p className="neo-section-subtitle">
-                Important task actions recorded for this project.
-              </p>
-            </div>
+            <h2 className="neo-section-title">Recent Updates</h2>
           </div>
           <ActivityLog
             activities={project.recentActivity}
@@ -419,11 +374,11 @@ export default function ProjectDetailsView({
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Project Tasks</h2>
-            <p className="neo-section-subtitle">
-              {compactMemberView
-                ? "Update your assigned work. Done tasks go to owner review automatically."
-                : "Create, assign, prioritize, schedule, and move tasks through the work lane."}
-            </p>
+            {compactMemberView ? (
+              <p className="neo-section-subtitle">
+                Update your assigned work. Done tasks go to owner review automatically.
+              </p>
+            ) : null}
           </div>
           <Badge>
             {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}
@@ -540,13 +495,7 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Kanban Board</h2>
-          <p className="neo-section-subtitle">
-            Drag tasks between lanes to update status. Updates refresh in real
-            time.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Kanban Board</h2>
         <Badge>{isPending ? "Moving…" : "Live board"}</Badge>
       </div>
       <div className={cn("neo-kanban-board transition-opacity duration-300", isPending && "opacity-60")}>
@@ -653,12 +602,7 @@ function ProjectTrackingDashboard({
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Project Tracking</h2>
-          <p className="neo-section-subtitle">
-            Progress, workload, schedule risk, and collaboration signals for this project.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Project Tracking</h2>
         <Badge>{completionRate}% complete</Badge>
       </div>
 
@@ -666,7 +610,6 @@ function ProjectTrackingDashboard({
         <Card className="neo-tracking-panel">
           <CardHeader>
             <CardTitle>Execution Snapshot</CardTitle>
-            <CardDescription>Current delivery state.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="neo-progress-shell" aria-label={`Project is ${completionRate}% complete`}>
@@ -703,7 +646,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Status Pipeline</CardTitle>
-            <CardDescription>ClickUp-style task flow by lane.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {statusBreakdown.map((item) => (
@@ -720,7 +662,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Priority Control</CardTitle>
-            <CardDescription>What needs attention first.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {priorityBreakdown.map((item) => (
@@ -737,7 +678,6 @@ function ProjectTrackingDashboard({
         <Card>
           <CardHeader>
             <CardTitle>Workload</CardTitle>
-            <CardDescription>Task ownership across members.</CardDescription>
           </CardHeader>
           <CardContent className="neo-tracking-list">
             {assigneeLoad.slice(0, 6).map((item) => (
@@ -753,8 +693,7 @@ function ProjectTrackingDashboard({
 
         <Card>
           <CardHeader>
-            <CardTitle>Collaboration Signals</CardTitle>
-            <CardDescription>Context density for project management.</CardDescription>
+            <CardTitle>Collaboration</CardTitle>
           </CardHeader>
           <CardContent className="neo-tracking-kpis">
             <DetailBlock
@@ -816,12 +755,7 @@ function CalendarView({ project }: { project: ProjectDetails }) {
   return (
     <section className="neo-section">
       <div className="neo-section-header">
-        <div>
-          <h2 className="neo-section-title">Calendar View</h2>
-          <p className="neo-section-subtitle">
-            Due-date schedule for this project.
-          </p>
-        </div>
+        <h2 className="neo-section-title">Calendar View</h2>
         <Badge>{datedTasks.length} dated</Badge>
       </div>
       {datedTasks.length > 0 ? (

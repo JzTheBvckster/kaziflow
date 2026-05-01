@@ -4,6 +4,7 @@ import DashboardShell from "@/src/features/dashboard/DashboardShell";
 import { createClient } from "@/src/lib/supabase/server";
 import { getUserThemePreference } from "@/src/features/dashboard/actions";
 import { getWorkspaceContext } from "@/src/features/workspaces/actions";
+import { formatRoleLabel } from "@/src/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export default async function AppLayout({ children }: AppLayoutProps) {
     user.user_metadata?.avatar_url ||
     user.user_metadata?.picture ||
     null;
+  const activeRole = workspaceContext.activeWorkspace?.role;
+  const roleLabel = activeRole ? formatRoleLabel(activeRole) : "No active workspace";
 
   return (
     <DashboardShell
@@ -38,7 +41,7 @@ export default async function AppLayout({ children }: AppLayoutProps) {
           user.user_metadata?.name ||
           user.email?.split("@")[0] ||
           "KaziFlow User",
-        role: "Workspace captain",
+        role: roleLabel,
         email: user.email || "Signed in",
         avatarUrl: metadataAvatarUrl,
       }}

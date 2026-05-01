@@ -148,12 +148,7 @@ export default function ProjectsView({
 
       <section className="neo-section">
         <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Project List</h2>
-            <p className="neo-section-subtitle">
-              Active projects in the selected workspace.
-            </p>
-          </div>
+          <h2 className="neo-section-title">Project List</h2>
           <Badge>{visibleProjects.length} shown</Badge>
         </div>
 
@@ -206,16 +201,10 @@ export default function ProjectsView({
                     </Badge>
                   </div>
                   {canSeeProjectSummary ? (
-                    <>
-                    <div className="neo-project-card-signal">
-                      <span>Updated {formatRelativeDate(project.updatedAt)}</span>
-                      <span>{project.taskCount > 0 ? "Work in motion" : "Ready for tasks"}</span>
-                    </div>
                     <div className="neo-project-card-meta">
-                      <span>Updated {formatDate(project.updatedAt)}</span>
+                      <span>Updated {formatRelativeDate(project.updatedAt)}</span>
                       <span>Created {formatDate(project.createdAt)}</span>
                     </div>
-                    </>
                   ) : null}
                 </Link>
                 <div className="neo-project-actions">
