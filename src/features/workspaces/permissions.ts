@@ -58,7 +58,7 @@ const permissions: Record<WorkspaceRole, Record<WorkspaceAction, boolean>> = {
     inviteMembers: false,
     createProject: false,
     deleteProject: false,
-    createTask: true,
+    createTask: false,
     assignTask: false,
     updateOwnTask: true,
     comment: true,

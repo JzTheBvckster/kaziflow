@@ -111,6 +111,7 @@ type TeamViewProps = {
   notifications: NotificationSummary[];
   workloads: WorkspaceMemberWorkload[];
   inviteCandidates: WorkspaceInviteCandidate[];
+  currentUserId: string;
   workspaceSuccess?: string;
   workspaceError?: string;
 };
@@ -122,6 +123,7 @@ export default function TeamView({
   notifications,
   workloads,
   inviteCandidates,
+  currentUserId,
   workspaceSuccess,
   workspaceError,
 }: TeamViewProps) {
@@ -578,10 +580,15 @@ export default function TeamView({
                                   </AvatarFallback>
                                 </Avatar>
                                 <div>
-                                  <span className="neo-table-primary">
-                                    {member.profile.fullName ||
-                                      member.profile.email}
-                                  </span>
+                                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                    <span className="neo-table-primary">
+                                      {member.profile.fullName ||
+                                        member.profile.email}
+                                    </span>
+                                    {member.id === currentUserId && (
+                                      <Badge variant="neutral">You</Badge>
+                                    )}
+                                  </div>
                                   <span className="neo-table-secondary">
                                     Joined{" "}
                                     {new Date(

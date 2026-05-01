@@ -191,9 +191,9 @@ export default function ProjectDetailsView({
             <p>{taskStats.completed} completed</p>
           </div>
           <div>
-            <span>Blocked</span>
-            <strong>{taskStats.blocked}</strong>
-            <p>{taskStats.inReview} in review</p>
+            <span>In progress</span>
+            <strong>{taskStats.inProgress}</strong>
+            <p>Active work</p>
           </div>
           <div>
             <span>Overdue</span>
@@ -607,9 +607,7 @@ function TaskCard({
               {formatEnum(task.priority)} priority
             </Badge>
             {task.canUpdate ? <Badge variant="neutral">Assigned to you</Badge> : null}
-            {project.canReviewTasks && task.status === "IN_REVIEW" ? (
-              <Badge variant="neutral">Needs review</Badge>
-            ) : null}
+
           </div>
           <h3>{task.title}</h3>
           <p>{task.description || "No task description."}</p>
@@ -634,7 +632,18 @@ function TaskCard({
       <dl className="neo-task-meta">
         <div>
           <dt>Assignee</dt>
-          <dd>{task.assignee?.fullName || task.assignee?.email || "Unassigned"}</dd>
+          <dd>
+            {task.assignee ? (
+              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <span>{task.assignee.fullName || task.assignee.email}</span>
+                {task.assignee.id === project.currentUserId && (
+                  <Badge variant="neutral">You</Badge>
+                )}
+              </div>
+            ) : (
+              "Unassigned"
+            )}
+          </dd>
         </div>
         <div>
           <dt>Due</dt>
@@ -1088,12 +1097,8 @@ function getTaskStats(tasks: ProjectTaskSummary[]) {
         stats.open += 1;
       }
 
-      if (task.status === "BLOCKED") {
-        stats.blocked += 1;
-      }
-
-      if (task.status === "IN_REVIEW") {
-        stats.inReview += 1;
+      if (task.status === "IN_PROGRESS") {
+        stats.inProgress += 1;
       }
 
       if (isOverdue(task)) {
@@ -1113,8 +1118,7 @@ function getTaskStats(tasks: ProjectTaskSummary[]) {
     {
       open: 0,
       completed: 0,
-      blocked: 0,
-      inReview: 0,
+      inProgress: 0,
       overdue: 0,
       dueSoon: 0,
       editable: 0,
@@ -1131,16 +1135,10 @@ function getPriorityClass(priority: string) {
 }
 
 function getTaskStatusOptions(
-  project: ProjectDetails,
-  task: ProjectTaskSummary,
+  _project: ProjectDetails,
+  _task: ProjectTaskSummary,
 ) {
-  if (!project.requiresOwnerReview || project.canReviewTasks) {
-    return taskStatusOptions;
-  }
-
-  return taskStatusOptions.filter(
-    (option) => option.value !== "DONE" || task.status !== "IN_REVIEW",
-  );
+  return taskStatusOptions;
 }
 
 function getDueState(task: ProjectTaskSummary) {

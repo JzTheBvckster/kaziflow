@@ -17,8 +17,6 @@ export type ProjectListState = {
 export type TaskStatusValue =
   | "TODO"
   | "IN_PROGRESS"
-  | "IN_REVIEW"
-  | "BLOCKED"
   | "DONE";
 
 export type TaskPriorityValue = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -29,8 +27,6 @@ export const taskStatusOptions: Array<{
 }> = [
   { value: "TODO", label: "Todo" },
   { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "IN_REVIEW", label: "In Review" },
-  { value: "BLOCKED", label: "Blocked" },
   { value: "DONE", label: "Done" },
 ];
 
@@ -154,6 +150,7 @@ export type ProjectDetails = ProjectSummary & {
   canCreateTemplates: boolean;
   requiresOwnerReview: boolean;
   taskFilters: ProjectTaskFilters;
+  currentUserId: string;
   workspace: {
     id: string;
     name: string;

@@ -19,8 +19,6 @@ import type {
 const TASK_STATUSES = [
   "TODO",
   "IN_PROGRESS",
-  "IN_REVIEW",
-  "BLOCKED",
   "DONE",
 ] as const;
 const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;

@@ -22,6 +22,8 @@ const PROJECT_LIST_LIMIT = 100;
 const PROJECT_TASK_DETAILS_LIMIT = 50;
 const PROJECT_TASK_COMMENT_LIMIT = 3;
 const PROJECT_TASK_ACTIVITY_LIMIT = 4;
+const PROJECT_TASK_TIMEENTRIES_LIMIT = 10;
+const PROJECT_TASK_ATTACHMENTS_LIMIT = 4;
 const PROJECT_RECENT_ACTIVITY_LIMIT = 8;
 const ALL_ASSIGNEES_FILTER = "all";
 const UNASSIGNED_FILTER = "unassigned";
@@ -29,8 +31,6 @@ const NO_ASSIGNEE_VALUE = "none";
 const TASK_STATUSES = [
   "TODO",
   "IN_PROGRESS",
-  "IN_REVIEW",
-  "BLOCKED",
   "DONE",
 ] as const;
 const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
@@ -432,12 +432,8 @@ function buildTaskUpdateSummary(input: {
 
 function getReviewStatusForRole(
   requestedStatus: TaskStatusValue,
-  canApproveDone: boolean,
+  _canApproveDone: boolean,
 ): TaskStatusValue {
-  if (requestedStatus === "DONE" && !canApproveDone) {
-    return "IN_REVIEW";
-  }
-
   return requestedStatus;
 }
 
@@ -592,7 +588,7 @@ export async function getProjectDetails(
           },
           attachments: {
             orderBy: { createdAt: "desc" },
-            take: 4,
+            take: PROJECT_TASK_ATTACHMENTS_LIMIT,
           },
           labelAssignments: {
             include: { label: true },
@@ -601,6 +597,7 @@ export async function getProjectDetails(
           timeEntries: {
             include: { author: true },
             orderBy: { createdAt: "desc" },
+            take: PROJECT_TASK_TIMEENTRIES_LIMIT,
           },
           _count: {
             select: { comments: true },
@@ -639,6 +636,7 @@ export async function getProjectDetails(
     canCreateTemplates: projectMembership.canCreateProject,
     requiresOwnerReview: !projectMembership.canReviewTask,
     taskFilters,
+    currentUserId: projectMembership.user.id,
     workspace: {
       id: project.workspace.id,
       name: project.workspace.name,
@@ -1119,15 +1117,11 @@ export async function updateTask(formData: FormData) {
       });
     }
 
-    if (
-      status.data === "DONE" &&
-      nextStatus === "IN_REVIEW" &&
-      existingTask.status !== "IN_REVIEW"
-    ) {
+    if (status.data === "DONE" && !projectMembership.canReviewTask && existingTask.status !== "DONE") {
       await tx.taskActivity.create({
         data: {
           action: "TASK_UPDATED",
-          summary: `Submitted "${updatedTask.title}" for owner review.`,
+          summary: `Marked "${updatedTask.title}" done (owner review requested).`,
           taskId: updatedTask.id,
           actorId: projectMembership.user.id,
         },
@@ -1149,11 +1143,7 @@ export async function updateTask(formData: FormData) {
     projectTaskRedirect(projectId.data, "error", "You can only update tasks assigned to you.", filters);
   }
 
-  if (
-    status.data === "DONE" &&
-    updated.status === "IN_REVIEW" &&
-    !projectMembership.canReviewTask
-  ) {
+  if (status.data === "DONE" && !projectMembership.canReviewTask) {
     await notifyWorkspaceOwnersForReview({
       workspaceId: projectMembership.project.workspaceId,
       actorId: projectMembership.user.id,
@@ -1166,7 +1156,7 @@ export async function updateTask(formData: FormData) {
   projectTaskRedirect(
     projectId.data,
     "success",
-    status.data === "DONE" && updated.status === "IN_REVIEW"
+    status.data === "DONE" && !projectMembership.canReviewTask
       ? "Task submitted for owner review."
       : updated.status === "DONE"
         ? "Task approved as done."
@@ -1307,15 +1297,11 @@ export async function moveTaskStatus(input: {
       },
     });
 
-    if (
-      status.data === "DONE" &&
-      nextStatus === "IN_REVIEW" &&
-      task.status !== "IN_REVIEW"
-    ) {
+    if (status.data === "DONE" && !projectMembership.canReviewTask && task.status !== "DONE") {
       await tx.taskActivity.create({
         data: {
           action: "TASK_UPDATED",
-          summary: `Submitted "${task.title}" for owner review.`,
+          summary: `Marked "${task.title}" done (owner review requested).`,
           taskId: task.id,
           actorId: projectMembership.user.id,
         },
@@ -1323,7 +1309,7 @@ export async function moveTaskStatus(input: {
     }
   });
 
-  if (status.data === "DONE" && nextStatus === "IN_REVIEW") {
+  if (status.data === "DONE" && !projectMembership.canReviewTask) {
     await notifyWorkspaceOwnersForReview({
       workspaceId: projectMembership.project.workspaceId,
       actorId: projectMembership.user.id,
@@ -1336,7 +1322,7 @@ export async function moveTaskStatus(input: {
   return {
     ok: true,
     message:
-      status.data === "DONE" && nextStatus === "IN_REVIEW"
+      status.data === "DONE" && !projectMembership.canReviewTask
         ? "Task submitted for owner review."
         : nextStatus === "DONE"
           ? "Task approved as done."
