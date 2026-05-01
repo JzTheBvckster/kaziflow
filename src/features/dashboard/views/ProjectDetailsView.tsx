@@ -27,6 +27,7 @@ import {
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import {
   Popover,
   PopoverContent,
@@ -274,9 +275,9 @@ export default function ProjectDetailsView({
                   </select>
                 </label>
                 <div className="neo-filter-actions">
-                  <Button type="submit">
+                  <SubmitButton pendingLabel="Applying…">
                     <NeoIcon name="filters" size={18} /> Apply
-                  </Button>
+                  </SubmitButton>
                   {activeFilterCount > 0 ? (
                     <Button asChild variant="neutral">
                       <Link href={`/projects/${project.id}`}>Clear</Link>
@@ -307,9 +308,9 @@ export default function ProjectDetailsView({
                   <span>Color</span>
                   <Input name="color" defaultValue="#ffd54b" pattern="#[0-9a-fA-F]{6}" />
                 </label>
-                <Button type="submit" variant="neutral">
+                <SubmitButton variant="neutral" pendingLabel="Saving…">
                   <NeoIcon name="add" size={18} /> Save label
-                </Button>
+                </SubmitButton>
               </form>
               ) : null}
               {project.canCreateTemplates ? (
@@ -319,9 +320,9 @@ export default function ProjectDetailsView({
                   <span>Template name</span>
                   <Input name="name" maxLength={100} placeholder="Launch checklist…" autoComplete="off" required />
                 </label>
-                <Button type="submit" variant="neutral">
+                <SubmitButton variant="neutral" pendingLabel="Saving…">
                   <NeoIcon name="bookmark" size={18} /> Save template
-                </Button>
+                </SubmitButton>
               </form>
               ) : null}
               {!project.canManageLabels && !project.canCreateTemplates ? (
@@ -435,9 +436,9 @@ function CreateTaskDialog({ project }: { project: ProjectDetails }) {
           </DialogHeader>
           <TaskFields project={project} />
           <DialogFooter>
-            <Button type="submit">
+            <SubmitButton pendingLabel="Creating…">
               <NeoIcon name="add" size={18} /> Create task
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -680,9 +681,9 @@ function TaskCard({
               disabled={!canEditTaskFields}
             />
           </label>
-          <Button type="submit">
+          <SubmitButton pendingLabel="Saving…">
             <NeoIcon name="check" size={18} /> Save
-          </Button>
+          </SubmitButton>
         </form>
       ) : null}
 
@@ -801,9 +802,9 @@ function TaskResourcePanel({
             <TaskFilterHiddenInputs filters={project.taskFilters} />
             <Input name="name" maxLength={120} placeholder="Spec file…" autoComplete="off" required />
             <Input name="url" type="url" maxLength={2000} placeholder="https://…" autoComplete="off" required />
-            <Button type="submit" variant="neutral">
+            <SubmitButton variant="neutral" pendingLabel="Attaching…">
               <NeoIcon name="add" size={18} /> Attach
-            </Button>
+            </SubmitButton>
           </form>
         ) : null}
       </div>
@@ -825,9 +826,9 @@ function TaskResourcePanel({
                   </option>
                 ))}
               </select>
-              <Button type="submit" variant="neutral">
+              <SubmitButton variant="neutral" pendingLabel="Adding…">
                 <NeoIcon name="bookmark" size={18} /> Add label
-              </Button>
+              </SubmitButton>
             </form>
             ) : null}
             {task.canUpdate ? (
@@ -837,9 +838,9 @@ function TaskResourcePanel({
               <TaskFilterHiddenInputs filters={project.taskFilters} />
               <Input name="minutes" type="number" inputMode="numeric" min={1} max={1440} placeholder="Minutes…" required />
               <Input name="note" maxLength={240} placeholder="Optional note…" autoComplete="off" />
-              <Button type="submit" variant="neutral">
+              <SubmitButton variant="neutral" pendingLabel="Tracking…">
                 <NeoIcon name="time" size={18} /> Track
-              </Button>
+              </SubmitButton>
             </form>
             ) : null}
           </div>
@@ -867,9 +868,9 @@ function TaskResourcePanel({
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="taskId" value={task.id} />
             <TaskFilterHiddenInputs filters={project.taskFilters} />
-            <Button type="submit" variant="neutral">
+            <SubmitButton variant="neutral" pendingLabel="Summarizing…">
               <NeoIcon name="analytics" size={18} /> Summarize
-            </Button>
+            </SubmitButton>
           </form>
         ) : null}
       </div>
@@ -916,9 +917,9 @@ function TaskComments({
             placeholder="Add an update, blocker, or decision…"
             required
           />
-          <Button type="submit" variant="neutral">
+          <SubmitButton variant="neutral" pendingLabel="Commenting…">
             <NeoIcon name="message" size={18} /> Comment
-          </Button>
+          </SubmitButton>
         </form>
       ) : null}
     </div>

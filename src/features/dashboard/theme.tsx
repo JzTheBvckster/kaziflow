@@ -13,7 +13,6 @@ import {
 import { saveThemePreference } from "@/src/features/dashboard/actions";
 import type { ThemeMode, ThemePalette } from "@/src/features/dashboard/types";
 
-
 export type ThemePaletteOption = {
   id: ThemePalette;
   label: string;
@@ -39,25 +38,25 @@ const paletteOptions: ThemePaletteOption[] = [
   {
     id: "invincible",
     label: "Sea Salt!",
-    description: "Warm gold with clear blue and red accents.",
+    description: "It's because he's [Title Card].",
     swatches: ["#ffd54b", "#2f55ff", "#ff3b30"],
   },
   {
     id: "omniman",
     label: "You dad!",
-    description: "High-contrast red for urgent operational boards.",
+    description: "Sometimes you gotta think!!.",
     swatches: ["#e53935", "#111111", "#f5f5f5"],
   },
   {
     id: "viltrumite",
     label: "Stand Down Worm!!",
-    description: "Quiet grayscale for dense daily review.",
+    description: "Too few yet still glorious.",
     swatches: ["#8f8f8f", "#d4d4d4", "#444444"],
   },
   {
     id: "oliver",
     label: "Bruh Bruh!",
-    description: "Green and violet accents for planning spaces.",
+    description: "Too eager, little skill.",
     swatches: ["#2aa05a", "#124d3a", "#7d47b5"],
   },
 ];
@@ -76,7 +75,8 @@ export function ThemeProvider({
   persistToDatabase = false,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
-  const [systemTheme, setSystemTheme] = useState<Exclude<ThemeMode, "system">>("light");
+  const [systemTheme, setSystemTheme] =
+    useState<Exclude<ThemeMode, "system">>("light");
   const [palette, setPaletteState] = useState<ThemePalette>(initialPalette);
   const [isSaving, startSaving] = useTransition();
 
@@ -102,7 +102,11 @@ export function ThemeProvider({
     const savedTheme = localStorage.getItem("kaziflow-theme");
     const savedPalette = localStorage.getItem("kaziflow-palette");
 
-    if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system") {
+    if (
+      savedTheme === "dark" ||
+      savedTheme === "light" ||
+      savedTheme === "system"
+    ) {
       setThemeState(savedTheme);
     } else {
       setThemeState("system");
@@ -124,33 +128,45 @@ export function ThemeProvider({
     document.documentElement.dataset.theme = effectiveTheme;
     document.documentElement.dataset.themePreference = theme;
     document.documentElement.dataset.palette = palette;
-    document.documentElement.classList.toggle("dark", effectiveTheme === "dark");
+    document.documentElement.classList.toggle(
+      "dark",
+      effectiveTheme === "dark",
+    );
     localStorage.setItem("kaziflow-theme", theme);
     localStorage.setItem("kaziflow-palette", palette);
   }, [effectiveTheme, palette, theme]);
 
-  const persistPreference = useCallback((nextTheme: ThemeMode, nextPalette: ThemePalette) => {
-    if (!persistToDatabase) {
-      return;
-    }
+  const persistPreference = useCallback(
+    (nextTheme: ThemeMode, nextPalette: ThemePalette) => {
+      if (!persistToDatabase) {
+        return;
+      }
 
-    startSaving(async () => {
-      await saveThemePreference({
-        theme: nextTheme,
-        palette: nextPalette,
+      startSaving(async () => {
+        await saveThemePreference({
+          theme: nextTheme,
+          palette: nextPalette,
+        });
       });
-    });
-  }, [persistToDatabase]);
+    },
+    [persistToDatabase],
+  );
 
-  const setTheme = useCallback((themeMode: ThemeMode) => {
-    setThemeState(themeMode);
-    persistPreference(themeMode, palette);
-  }, [palette, persistPreference]);
+  const setTheme = useCallback(
+    (themeMode: ThemeMode) => {
+      setThemeState(themeMode);
+      persistPreference(themeMode, palette);
+    },
+    [palette, persistPreference],
+  );
 
-  const setPalette = useCallback((themePalette: ThemePalette) => {
-    setPaletteState(themePalette);
-    persistPreference(theme, themePalette);
-  }, [persistPreference, theme]);
+  const setPalette = useCallback(
+    (themePalette: ThemePalette) => {
+      setPaletteState(themePalette);
+      persistPreference(theme, themePalette);
+    },
+    [persistPreference, theme],
+  );
 
   const value = useMemo(
     () => ({
@@ -161,8 +177,7 @@ export function ThemeProvider({
       palettes: paletteOptions,
       setTheme,
       setPalette,
-      toggleTheme: () =>
-        setTheme(effectiveTheme === "dark" ? "light" : "dark"),
+      toggleTheme: () => setTheme(effectiveTheme === "dark" ? "light" : "dark"),
       isSaving,
     }),
     [effectiveTheme, isSaving, palette, setPalette, setTheme, theme],

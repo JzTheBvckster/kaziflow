@@ -275,6 +275,10 @@
   gap: 1rem;
 }
 
+.neo-section + .neo-section {
+  padding-top: 0.25rem;
+}
+
 .neo-section-header {
   display: flex;
   flex-wrap: wrap;
@@ -292,11 +296,14 @@
   font-size: clamp(1.25rem, 2.2vw, 1.6rem);
   letter-spacing: 0.035em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .neo-section-subtitle {
   max-width: 720px;
   font-size: 0.95rem;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 .neo-metric-strip {
@@ -319,6 +326,7 @@
   min-height: 5rem;
   align-content: center;
   padding: 0.9rem;
+  border-width: 3px;
 }
 
 .neo-metric-strip span,
@@ -340,6 +348,7 @@
   font-family: var(--font-heading);
   font-size: 2rem;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .neo-workspace-focus {
@@ -438,10 +447,10 @@
 .neo-task-card {
   display: grid;
   gap: 1rem;
-  border: 2px solid var(--border);
-  background: var(--secondary-background);
+  border: 3px solid var(--border);
+  background: var(--surface-raised, var(--secondary-background));
   padding: 1rem;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--border);
 }
 
 .neo-project-card-header,
@@ -456,8 +465,9 @@
 .neo-task-card h3 {
   overflow-wrap: anywhere;
   font-family: var(--font-heading);
-  font-size: 1.1rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 .neo-project-card p,
@@ -466,6 +476,7 @@
 .neo-task-meta {
   font-size: 0.9rem;
   line-height: 1.45;
+  color: var(--muted);
 }
 
 .neo-project-card-signal {
@@ -485,7 +496,8 @@
 
 .neo-project-card-signal span {
   border: 2px solid var(--border);
-  background: var(--background);
+  background: var(--accent);
+  color: var(--foreground);
   padding: 0.35rem 0.55rem;
   font-size: 0.75rem;
 }
@@ -506,8 +518,9 @@
   display: grid;
   gap: 0.15rem;
   border: 2px solid var(--border);
-  background: var(--background);
+  background: var(--secondary-background);
   padding: 0.65rem;
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .neo-task-meta dt {
@@ -586,10 +599,10 @@
   gap: 0.2rem;
   min-height: 5rem;
   align-content: center;
-  border: 2px solid var(--border);
+  border: 3px solid var(--border);
   background: var(--secondary-background);
   padding: 0.9rem;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .neo-priority-strip span {
@@ -602,6 +615,7 @@
   font-family: var(--font-heading);
   font-size: 2rem;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .neo-priority-strip p {
@@ -721,6 +735,11 @@
   touch-action: manipulation;
 }
 
+.neo-kanban-card:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border);
+}
+
 .neo-kanban-card.is-draggable {
   cursor: grab;
 }
@@ -759,7 +778,8 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  background: var(--background);
+  background: var(--secondary-background);
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .neo-resource-list a,
@@ -789,9 +809,10 @@
 .neo-task-activity-panel {
   display: grid;
   gap: 0.75rem;
-  border: 2px solid var(--border);
-  background: var(--background);
+  border: 3px solid var(--border);
+  background: var(--secondary-background);
   padding: 0.85rem;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .neo-task-panel-header,
@@ -821,7 +842,7 @@
   display: grid;
   gap: 0.35rem;
   border: 2px solid var(--border);
-  background: var(--secondary-background);
+  background: var(--background);
   padding: 0.75rem;
 }
 
@@ -836,7 +857,7 @@
 .neo-activity-heading span,
 .neo-muted-copy {
   font-size: 0.8rem;
-  opacity: 0.78;
+  color: var(--muted);
 }
 
 .neo-comment p,
@@ -859,12 +880,12 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.75rem;
   border: 2px solid var(--border);
-  background: var(--secondary-background);
+  background: var(--background);
   padding: 0.85rem;
 }
 
 .neo-activity-list.is-compact .neo-activity-item {
-  background: var(--background);
+  background: var(--secondary-background);
   padding: 0.7rem;
 }
 
@@ -896,7 +917,7 @@
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 0.45rem;
+  width: 0.6rem;
   background: var(--primary);
   border-right: 2px solid var(--border);
 }
@@ -926,6 +947,7 @@
 .neo-due-badge.is-overdue {
   background: var(--danger);
   color: var(--foreground);
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .neo-status-badge.is-in-review,
@@ -933,18 +955,75 @@
 .neo-due-badge.is-due-soon {
   background: var(--accent);
   color: var(--foreground);
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .neo-status-badge.is-in-progress,
 .neo-priority-badge.is-medium {
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .neo-priority-badge.is-low,
 .neo-due-badge {
-  background: var(--background);
+  background: var(--secondary-background);
   color: var(--foreground);
+}
+
+.neo-loading-copy {
+  display: grid;
+  gap: 0.75rem;
+  min-width: min(100%, 18rem);
+}
+
+.neo-loading-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 999px;
+  animation: neo-spin 0.7s linear infinite;
+}
+
+[data-slot="skeleton"] {
+  background:
+    linear-gradient(90deg, var(--secondary-background), var(--accent), var(--secondary-background));
+  background-size: 220% 100%;
+  animation: neo-skeleton 1.1s ease-in-out infinite;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.is-pending {
+  cursor: wait;
+}
+
+@keyframes neo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes neo-skeleton {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neo-loading-dot,
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+
+  .neo-kanban-card:hover,
+  .neo-sidebar-trigger:hover {
+    transform: none;
+  }
 }
 
 .neo-active-row {

@@ -36,6 +36,7 @@ import {
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
   archiveProject,
@@ -309,9 +310,9 @@ function CreateProjectDialog({
           </DialogHeader>
           <ProjectFields />
           <DialogFooter>
-            <Button type="submit">
+            <SubmitButton pendingLabel="Creating…">
               <NeoIcon name="add" size={18} /> Create project
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -338,9 +339,9 @@ function EditProjectDialog({ project }: { project: ProjectSummary }) {
           </DialogHeader>
           <ProjectFields project={project} />
           <DialogFooter>
-            <Button type="submit">
+            <SubmitButton pendingLabel="Saving…">
               <NeoIcon name="check" size={18} /> Save changes
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -368,9 +369,9 @@ function ArchiveProjectDialog({ project }: { project: ProjectSummary }) {
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <form action={archiveProject}>
             <input type="hidden" name="projectId" value={project.id} />
-            <Button type="submit" variant="neutral">
+            <SubmitButton variant="neutral" pendingLabel="Archiving…">
               <NeoIcon name="delete" size={18} /> Archive project
-            </Button>
+            </SubmitButton>
           </form>
         </AlertDialogFooter>
       </AlertDialogContent>
