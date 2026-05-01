@@ -57,7 +57,8 @@ export default function DashboardHome({
     (notification) => notification.invite?.status === "pending",
   );
   const canSeeMemberWorkload =
-    canWorkspace(activeRole, "assignTask") || canWorkspace(activeRole, "inviteMembers");
+    canWorkspace(activeRole, "assignTask") ||
+    canWorkspace(activeRole, "inviteMembers");
 
   return (
     <>
@@ -66,11 +67,8 @@ export default function DashboardHome({
           <Badge className="mb-4">
             {overview.workspaceName || "Operations overview"}
           </Badge>
-          <h1>Workspace performance at a glance.</h1>
-          <p>
-            Track project volume, open work, completion, overdue pressure, and
-            team ownership from the active workspace.
-          </p>
+          <h1>Workspace at a glance.</h1>
+          <p>Click any metric to filter and view related tasks and projects.</p>
         </div>
         <div className="neo-hero-actions">
           <Button asChild>
@@ -109,68 +107,56 @@ export default function DashboardHome({
       {pendingInvites.length > 0 ? (
         <section className="neo-section">
           <div className="neo-section-header">
-            <div>
-              <h2 className="neo-section-title">Workspace Invites</h2>
-              <p className="neo-section-subtitle">
-                Accept or decline workspace invitations without leaving the dashboard.
-              </p>
-            </div>
-            <Badge>{pendingInvites.length} pending</Badge>
+            <h2 className="neo-section-title">Pending Invites</h2>
+            <Badge>{pendingInvites.length}</Badge>
           </div>
           <div className="neo-grid">
             {pendingInvites.map((notification) => (
               <Card key={notification.id}>
                 <CardHeader>
-                  <CardTitle>{notification.workspace.name}</CardTitle>
-                  <CardDescription>{notification.body}</CardDescription>
+                  <CardTitle className="text-base">
+                    {notification.workspace.name}
+                  </CardTitle>
+                  <CardDescription>
+                    Invited by{" "}
+                    {notification.invite?.invitedBy.fullName ||
+                      notification.invite?.invitedBy.email}
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-4">
-                  <div className="neo-workspace-focus">
-                    <div>
-                      <span>Invited by</span>
-                      <strong>
-                        {notification.invite?.invitedBy.fullName ||
-                          notification.invite?.invitedBy.email}
-                      </strong>
-                      <p>
-                        Role: {formatRoleLabel(notification.invite?.role || "member")}
-                      </p>
-                    </div>
-                    <Badge>
-                      {new Date(notification.createdAt).toLocaleDateString()}
-                    </Badge>
-                  </div>
-                  <div className="neo-invite-actions">
-                    <form action={respondToWorkspaceInvite}>
-                      <input
-                        type="hidden"
-                        name="inviteId"
-                        value={notification.invite?.id || ""}
-                      />
-                      <input type="hidden" name="response" value="accepted" />
-                      <input type="hidden" name="redirectPath" value="/" />
-                      <SubmitButton type="submit" size="sm" pendingLabel="Accepting…">
-                        <NeoIcon name="check" size={16} /> Accept
-                      </SubmitButton>
-                    </form>
-                    <form action={respondToWorkspaceInvite}>
-                      <input
-                        type="hidden"
-                        name="inviteId"
-                        value={notification.invite?.id || ""}
-                      />
-                      <input type="hidden" name="response" value="declined" />
-                      <input type="hidden" name="redirectPath" value="/" />
-                      <SubmitButton
-                        type="submit"
-                        size="sm"
-                        variant="neutral"
-                        pendingLabel="Declining…"
-                      >
-                        Decline
-                      </SubmitButton>
-                    </form>
-                  </div>
+                <CardContent className="flex gap-2">
+                  <form action={respondToWorkspaceInvite}>
+                    <input
+                      type="hidden"
+                      name="inviteId"
+                      value={notification.invite?.id || ""}
+                    />
+                    <input type="hidden" name="response" value="accepted" />
+                    <input type="hidden" name="redirectPath" value="/" />
+                    <SubmitButton
+                      type="submit"
+                      size="sm"
+                      pendingLabel="Accepting…"
+                    >
+                      <NeoIcon name="check" size={16} /> Accept
+                    </SubmitButton>
+                  </form>
+                  <form action={respondToWorkspaceInvite}>
+                    <input
+                      type="hidden"
+                      name="inviteId"
+                      value={notification.invite?.id || ""}
+                    />
+                    <input type="hidden" name="response" value="declined" />
+                    <input type="hidden" name="redirectPath" value="/" />
+                    <SubmitButton
+                      type="submit"
+                      size="sm"
+                      variant="neutral"
+                      pendingLabel="Declining…"
+                    >
+                      Decline
+                    </SubmitButton>
+                  </form>
                 </CardContent>
               </Card>
             ))}
@@ -183,34 +169,89 @@ export default function DashboardHome({
           <div>
             <h2 className="neo-section-title">Task Summary</h2>
             <p className="neo-section-subtitle">
-              Live totals from active projects in the selected workspace.
+              Click any metric to view related tasks.
             </p>
           </div>
           <Badge>{overview.workspaceName || "No workspace"}</Badge>
         </div>
         <div className="neo-stats">
           {overview.metrics.map((metric) => (
-            <Card key={metric.key}>
-              <CardHeader>
-                <CardTitle>{metric.label}</CardTitle>
-                <NeoIcon name={metricIcons[metric.key]} size={28} />
-              </CardHeader>
-              <CardContent>
-                <p className="neo-stat-value">{metric.value}</p>
-                <p className="text-sm">{metric.detail}</p>
-              </CardContent>
-            </Card>
+            <Link
+              key={metric.key}
+              href={
+                metric.key === "openTasks"
+                  ? "/projects?view=open"
+                  : metric.key === "completedTasks"
+                    ? "/projects?view=completed"
+                    : metric.key === "overdueTasks"
+                      ? "/projects?view=overdue"
+                      : "/projects"
+              }
+            >
+              <Card className="cursor-pointer hover:opacity-80 transition-opacity">
+                <CardHeader>
+                  <CardTitle>{metric.label}</CardTitle>
+                  <NeoIcon name={metricIcons[metric.key]} size={28} />
+                </CardHeader>
+                <CardContent>
+                  <p className="neo-stat-value">{metric.value}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {metric.detail}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       </section>
+
+      {notifications.filter((n) => !n.invite).length > 0 ? (
+        <section className="neo-section">
+          <div className="neo-section-header">
+            <h2 className="neo-section-title">Recent Activity</h2>
+            <Badge>{notifications.filter((n) => !n.invite).length}</Badge>
+          </div>
+          <div className="space-y-2">
+            {notifications
+              .filter((n) => !n.invite)
+              .slice(0, 5)
+              .map((notification) => (
+                <Card
+                  key={notification.id}
+                  className="border-l-4 border-l-main"
+                >
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {notification.body}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="neutral"
+                        className="text-xs whitespace-nowrap"
+                      >
+                        {new Date(notification.createdAt).toLocaleDateString(
+                          undefined,
+                          { month: "short", day: "numeric" },
+                        )}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="neo-section">
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Task Distribution</h2>
-            <p className="neo-section-subtitle">
-              Breakdown by status and priority.
-            </p>
+            <p className="neo-section-subtitle">By status and priority.</p>
           </div>
           <Badge>{hasTaskData ? "Live data" : "No tasks yet"}</Badge>
         </div>
@@ -223,7 +264,10 @@ export default function DashboardHome({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={statusChartConfig} className="h-[280px] w-full">
+              <ChartContainer
+                config={statusChartConfig}
+                className="h-[280px] w-full"
+              >
                 <BarChart data={overview.tasksByStatus}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} />
@@ -243,7 +287,10 @@ export default function DashboardHome({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={priorityChartConfig} className="h-[280px] w-full">
+              <ChartContainer
+                config={priorityChartConfig}
+                className="h-[280px] w-full"
+              >
                 <BarChart data={overview.tasksByPriority}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} />
@@ -259,53 +306,56 @@ export default function DashboardHome({
 
       {canSeeMemberWorkload ? (
         <section className="neo-section">
-        <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Tasks Per Member</h2>
-            <p className="neo-section-subtitle">
-              Assignment load by workspace member, including completed work.
-            </p>
+          <div className="neo-section-header">
+            <div>
+              <h2 className="neo-section-title">Tasks Per Member</h2>
+              <p className="neo-section-subtitle">
+                Assignment load by workspace member, including completed work.
+              </p>
+            </div>
+            <Badge>{overview.tasksPerMember.length} members</Badge>
           </div>
-          <Badge>{overview.tasksPerMember.length} members</Badge>
-        </div>
-        {overview.tasksPerMember.length > 0 ? (
-          <div className="neo-member-load-grid">
-            {overview.tasksPerMember.map((member) => (
-              <article className="neo-member-load-card" key={member.memberId || "unassigned"}>
-                <div className="neo-member-load-header">
-                  <div>
-                    <h3>{member.name}</h3>
-                    {member.email ? <p>{member.email}</p> : null}
+          {overview.tasksPerMember.length > 0 ? (
+            <div className="neo-member-load-grid">
+              {overview.tasksPerMember.map((member) => (
+                <article
+                  className="neo-member-load-card"
+                  key={member.memberId || "unassigned"}
+                >
+                  <div className="neo-member-load-header">
+                    <div>
+                      <h3>{member.name}</h3>
+                      {member.email ? <p>{member.email}</p> : null}
+                    </div>
+                    <Badge>{member.totalTasks} total</Badge>
                   </div>
-                  <Badge>{member.totalTasks} total</Badge>
-                </div>
-                <div className="neo-member-load-metrics">
-                  <div>
-                    <span>Open</span>
-                    <strong>{member.openTasks}</strong>
+                  <div className="neo-member-load-metrics">
+                    <div>
+                      <span>Open</span>
+                      <strong>{member.openTasks}</strong>
+                    </div>
+                    <div>
+                      <span>Done</span>
+                      <strong>{member.completedTasks}</strong>
+                    </div>
                   </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="neo-empty-state">
+                  <NeoIcon name="folder" size={32} />
                   <div>
-                    <span>Done</span>
-                    <strong>{member.completedTasks}</strong>
+                    <h3>No assignments yet</h3>
+                    <p>Create and assign tasks to see member workload here.</p>
                   </div>
                 </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="neo-empty-state">
-                <NeoIcon name="folder" size={32} />
-                <div>
-                  <h3>No assignments yet</h3>
-                  <p>Create and assign tasks to see member workload here.</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </section>
+              </CardContent>
+            </Card>
+          )}
+        </section>
       ) : null}
     </>
   );

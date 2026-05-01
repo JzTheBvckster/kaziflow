@@ -51,8 +51,15 @@ export default function SettingsView({
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
-  const { theme, effectiveTheme, setTheme, palette, palettes, setPalette, isSaving } =
-    useTheme();
+  const {
+    theme,
+    effectiveTheme,
+    setTheme,
+    palette,
+    palettes,
+    setPalette,
+    isSaving,
+  } = useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
   const canCreateWorkspace =
     !activeWorkspace || canWorkspace(activeWorkspace.role, "createWorkspace");
@@ -127,35 +134,35 @@ export default function SettingsView({
         </div>
         <div className="neo-grid">
           {canCreateWorkspace ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Create workspace</CardTitle>
-              <CardDescription>
-                You are added as the owner immediately after creation.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form action={createWorkspace} className="grid gap-4">
-                <label className="neo-field-label">
-                  <span>Workspace name</span>
-                  <Input
-                    name="name"
-                    minLength={2}
-                    maxLength={80}
-                    required
-                    placeholder="Acme Operations"
-                  />
-                  <small>
-                    Use the organization, team, or client name people already
-                    recognize.
-                  </small>
-                </label>
-                <SubmitButton type="submit" pendingLabel="Creating…">
-                  <NeoIcon name="add" size={20} /> Create workspace
-                </SubmitButton>
-              </form>
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Create workspace</CardTitle>
+                <CardDescription>
+                  You are added as the owner immediately after creation.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form action={createWorkspace} className="grid gap-4">
+                  <label className="neo-field-label">
+                    <span>Workspace name</span>
+                    <Input
+                      name="name"
+                      minLength={2}
+                      maxLength={80}
+                      required
+                      placeholder="Acme Operations"
+                    />
+                    <small>
+                      Use the organization, team, or client name people already
+                      recognize.
+                    </small>
+                  </label>
+                  <SubmitButton type="submit" pendingLabel="Creating…">
+                    <NeoIcon name="add" size={20} /> Create workspace
+                  </SubmitButton>
+                </form>
+              </CardContent>
+            </Card>
           ) : null}
 
           <Card>
@@ -211,7 +218,9 @@ export default function SettingsView({
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Role</TableHead>
-                    {canSeeWorkspaceAdminDetails ? <TableHead>Members</TableHead> : null}
+                    {canSeeWorkspaceAdminDetails ? (
+                      <TableHead>Members</TableHead>
+                    ) : null}
                     <TableHead>State</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -287,7 +296,11 @@ export default function SettingsView({
                   Saved to your profile, with system mode following this device.
                 </p>
               </div>
-              <div className="neo-theme-mode-grid" role="group" aria-label="Theme mode">
+              <div
+                className="neo-theme-mode-grid"
+                role="group"
+                aria-label="Theme mode"
+              >
                 {(["system", "light", "dark"] as const).map((mode) => (
                   <Button
                     aria-pressed={theme === mode}
@@ -297,7 +310,11 @@ export default function SettingsView({
                     type="button"
                     variant={theme === mode ? "default" : "neutral"}
                   >
-                    {mode === "system" ? "System" : mode === "light" ? "Light" : "Dark"}
+                    {mode === "system"
+                      ? "System"
+                      : mode === "light"
+                        ? "Light"
+                        : "Dark"}
                   </Button>
                 ))}
               </div>
@@ -411,9 +428,21 @@ export default function SettingsView({
                               name="inviteId"
                               value={notification.invite.id}
                             />
-                            <input type="hidden" name="response" value="accepted" />
-                            <input type="hidden" name="redirectPath" value="/settings" />
-                            <SubmitButton size="sm" type="submit" pendingLabel="Accepting…">
+                            <input
+                              type="hidden"
+                              name="response"
+                              value="accepted"
+                            />
+                            <input
+                              type="hidden"
+                              name="redirectPath"
+                              value="/settings"
+                            />
+                            <SubmitButton
+                              size="sm"
+                              type="submit"
+                              pendingLabel="Accepting…"
+                            >
                               <NeoIcon name="check" size={16} /> Accept
                             </SubmitButton>
                           </form>
@@ -423,8 +452,16 @@ export default function SettingsView({
                               name="inviteId"
                               value={notification.invite.id}
                             />
-                            <input type="hidden" name="response" value="declined" />
-                            <input type="hidden" name="redirectPath" value="/settings" />
+                            <input
+                              type="hidden"
+                              name="response"
+                              value="declined"
+                            />
+                            <input
+                              type="hidden"
+                              name="redirectPath"
+                              value="/settings"
+                            />
                             <SubmitButton
                               size="sm"
                               variant="neutral"

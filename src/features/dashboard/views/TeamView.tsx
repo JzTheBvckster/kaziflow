@@ -268,23 +268,22 @@ export default function TeamView({
     <>
       <section className="neo-hero">
         <div>
-          <Badge className="mb-4">People and presence</Badge>
+          <Badge className="mb-4">Team Management</Badge>
           <h1>Team</h1>
-          <p>
-            Manage workspace access first, then keep handoffs and ownership
-            visible for the team.
-          </p>
+          <p>Manage members, track workload, and keep ownership visible.</p>
         </div>
         <div className="neo-hero-actions">
-          <Button asChild>
-            <a href="#team-notifications">
-              <NeoIcon name="message" size={20} />{" "}
-              {actionableInvites.length + unreadNotifications.length} alerts
-            </a>
-          </Button>
+          {actionableInvites.length + unreadNotifications.length > 0 && (
+            <Button asChild>
+              <a href="#team-notifications">
+                <NeoIcon name="message" size={20} />{" "}
+                {actionableInvites.length + unreadNotifications.length}
+              </a>
+            </Button>
+          )}
           <Button asChild variant="neutral">
             <Link href="/settings">
-              <NeoIcon name="filters" size={20} /> Workspace settings
+              <NeoIcon name="filters" size={20} /> Settings
             </Link>
           </Button>
         </div>
@@ -308,10 +307,7 @@ export default function TeamView({
         <div className="neo-section-header">
           <div>
             <h2 className="neo-section-title">Workspace members</h2>
-            <p className="neo-section-subtitle">
-              Add registered users to{" "}
-              {activeWorkspace?.name || "an active workspace"} by email.
-            </p>
+            <p className="neo-section-subtitle">{memberCountLabel} members</p>
           </div>
           <Badge>{memberCountLabel} members</Badge>
         </div>
@@ -579,7 +575,10 @@ export default function TeamView({
                       </TableHeader>
                       <TableBody>
                         {filteredMembers.map((member) => (
-                          <TableRow key={member.id}>
+                          <TableRow
+                            key={member.id}
+                            className="hover:bg-muted cursor-pointer"
+                          >
                             <TableCell>
                               <div className="neo-member-cell">
                                 <Avatar>
@@ -590,7 +589,7 @@ export default function TeamView({
                                     )}
                                   </AvatarFallback>
                                 </Avatar>
-                                <div>
+                                <div className="flex-1">
                                   <div
                                     style={{
                                       display: "flex",
@@ -606,16 +605,12 @@ export default function TeamView({
                                       <Badge variant="neutral">You</Badge>
                                     )}
                                   </div>
-                                  <span className="neo-table-secondary">
-                                    Joined{" "}
-                                    {new Date(
-                                      member.joinedAt,
-                                    ).toLocaleDateString()}
-                                  </span>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>{member.profile.email}</TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {member.profile.email}
+                            </TableCell>
                             <TableCell>
                               <Badge>{member.role}</Badge>
                             </TableCell>
