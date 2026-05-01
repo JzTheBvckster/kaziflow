@@ -8,7 +8,7 @@ function getField(formData: FormData, name: string) {
   return String(formData.get(name) || '').trim()
 }
 
-function authRedirect(path: string, message: string) {
+function authRedirect(path: string, message: string): never {
   redirect(`${path}?message=${encodeURIComponent(message)}`)
 }
 

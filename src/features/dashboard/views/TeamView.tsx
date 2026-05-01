@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { formatRoleLabel } from "@/src/lib/utils";
 
 import {
   Accordion,
@@ -74,9 +75,7 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-function formatRoleLabel(role: string) {
-  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
+
 
 function getMemberName(member: WorkspaceMemberSummary) {
   return member.profile.fullName || member.profile.email;
@@ -94,7 +93,7 @@ function TeamSignalCard({
   href?: string;
 }) {
   const card = (
-    <Card className={href ? "cursor-pointer hover:opacity-80 transition-opacity h-full" : "h-full"}>
+    <Card className={href ? "neo-signal-card h-full" : "h-full"}>
       <CardHeader>
         <CardTitle>{label}</CardTitle>
         <CardDescription>{detail}</CardDescription>
@@ -107,7 +106,12 @@ function TeamSignalCard({
 
   if (href) {
     return (
-      <Link href={href} className="block h-full" style={{ textDecoration: "none", color: "inherit" }}>
+      <Link
+        href={href}
+        className="block h-full"
+        style={{ textDecoration: "none", color: "inherit" }}
+        aria-label={`Open ${label.toLowerCase()}`}
+      >
         {card}
       </Link>
     );
@@ -634,7 +638,7 @@ export default function TeamView({
                                       {member.profile.fullName ||
                                         member.profile.email}
                                     </span>
-                                    {member.id === currentUserId && (
+                                    {member.profile.id === currentUserId && (
                                       <Badge variant="neutral">You</Badge>
                                     )}
                                   </div>
@@ -986,29 +990,29 @@ export default function TeamView({
               </div>
             </div>
             <div className="neo-grid">
-<TeamSignalCard
+                <TeamSignalCard
                   label="Pending invites"
                   value={pendingInvites.length + actionableInvites.length}
                   detail="Sent records and invites waiting for your response"
                   href="/team#team-notifications"
                 />
-<TeamSignalCard
+                <TeamSignalCard
                   label="Unread alerts"
                   value={unreadNotifications.length}
                   detail="Notifications waiting for you"
                   href="/team#team-notifications"
                 />
-<TeamSignalCard
+                <TeamSignalCard
                   label="Open tasks"
                   value={openTaskCount}
                   detail="Assigned or unassigned active tasks"
-                  href="/team"
+                  href="/projects?view=open"
                 />
-<TeamSignalCard
+                <TeamSignalCard
                   label="Overdue tasks"
                   value={overdueTaskCount}
                   detail="Open tasks past due date"
-                  href="/team"
+                  href="/projects?view=overdue"
                 />
               <Card>
                 <CardHeader>

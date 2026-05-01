@@ -1,5 +1,6 @@
 import ProjectsView from "@/src/features/dashboard/views/ProjectsView";
 import { listActiveWorkspaceProjects } from "@/src/features/projects/actions";
+import { normalizeFeedback } from "@/src/lib/utils";
 
 type ProjectsPageProps = {
   searchParams?: Promise<{
@@ -24,8 +25,4 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       projectError={normalizeFeedback(query?.projectError)}
     />
   );
-}
-
-function normalizeFeedback(value?: string) {
-  return value?.slice(0, 180);
 }

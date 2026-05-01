@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatRoleLabel } from "@/src/lib/utils";
 
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
@@ -487,6 +488,4 @@ export default function SettingsView({
   );
 }
 
-function formatRoleLabel(role: string) {
-  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
+

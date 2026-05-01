@@ -4,6 +4,7 @@ import {
   getActiveWorkspaceTemplates,
   getWorkspaceContext,
 } from "@/src/features/workspaces/actions";
+import { normalizeFeedback } from "@/src/lib/utils";
 
 type SettingsPageProps = {
   searchParams?: Promise<{
@@ -29,8 +30,4 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
       workspaceError={normalizeFeedback(query?.workspaceError)}
     />
   );
-}
-
-function normalizeFeedback(value?: string) {
-  return value?.slice(0, 180);
 }

@@ -853,7 +853,10 @@ export async function sendWorkspaceAnnouncement(formData: FormData) {
   }
 
   const recipients = await prisma.workspaceMember.findMany({
-    where: { workspaceId: workspaceId.data },
+    where: {
+      workspaceId: workspaceId.data,
+      profileId: { not: user.id },
+    },
     select: { profileId: true },
   });
 

@@ -191,17 +191,22 @@ export default function ProjectsView({
           <div className="neo-project-card-grid">
             {visibleProjects.map((project) => (
               <article className="neo-project-card" key={project.id}>
-                <Link href={`/projects/${project.id}`} className="neo-project-card-header hover:opacity-80 transition-opacity block" style={{ textDecoration: "none", color: "inherit" }}>
-                  <div>
-                    <h3>{project.title}</h3>
-                    <p>{project.description || "No description yet."}</p>
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="neo-project-card-main"
+                  aria-label={`Open ${project.title}`}
+                >
+                  <div className="neo-project-card-header">
+                    <div>
+                      <h3>{project.title}</h3>
+                      <p>{project.description || "No description yet."}</p>
+                    </div>
+                    <Badge className={project.taskCount > 0 ? "neo-count-badge" : ""}>
+                      {project.taskCount} task{project.taskCount === 1 ? "" : "s"}
+                    </Badge>
                   </div>
-                  <Badge className={project.taskCount > 0 ? "neo-count-badge" : ""}>
-                    {project.taskCount} task{project.taskCount === 1 ? "" : "s"}
-                  </Badge>
-                </Link>
-                {canSeeProjectSummary ? (
-                  <>
+                  {canSeeProjectSummary ? (
+                    <>
                     <div className="neo-project-card-signal">
                       <span>Updated {formatRelativeDate(project.updatedAt)}</span>
                       <span>{project.taskCount > 0 ? "Work in motion" : "Ready for tasks"}</span>
@@ -210,8 +215,9 @@ export default function ProjectsView({
                       <span>Updated {formatDate(project.updatedAt)}</span>
                       <span>Created {formatDate(project.createdAt)}</span>
                     </div>
-                  </>
-                ) : null}
+                    </>
+                  ) : null}
+                </Link>
                 <div className="neo-project-actions">
                   <Button asChild>
                     <Link href={`/projects/${project.id}`}>

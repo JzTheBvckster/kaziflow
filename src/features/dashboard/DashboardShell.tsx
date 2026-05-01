@@ -4,6 +4,7 @@ import { useMemo, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { formatRoleLabel } from "@/src/lib/utils";
 
 import {
   Breadcrumb,
@@ -441,6 +442,4 @@ function getInitials(name: string, email: string) {
   return email.slice(0, 2).toUpperCase();
 }
 
-function formatRoleLabel(role: string) {
-  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
+

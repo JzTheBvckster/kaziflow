@@ -8,6 +8,7 @@ import {
   getWorkspaceContext,
   getWorkspaceInviteCandidates,
 } from "@/src/features/workspaces/actions";
+import { normalizeFeedback } from "@/src/lib/utils";
 
 type TeamPageProps = {
   searchParams?: Promise<{
@@ -41,7 +42,7 @@ export default async function TeamPage({ searchParams }: TeamPageProps) {
 
   return (
     <TeamView
-      currentUserId={user?.id || ""}
+      currentUserId={user?.id ?? ""}
       workspaceContext={workspaceContext}
       members={members}
       invites={invites}
@@ -52,8 +53,4 @@ export default async function TeamPage({ searchParams }: TeamPageProps) {
       workspaceError={normalizeFeedback(query?.workspaceError)}
     />
   );
-}
-
-function normalizeFeedback(value?: string) {
-  return value?.slice(0, 180);
 }

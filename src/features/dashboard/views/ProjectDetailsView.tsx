@@ -161,13 +161,7 @@ export default function ProjectDetailsView({
           </Alert>
         ) : null}
 
-      {projectError ? (
-        <Alert>
-          <NeoIcon name="attention" size={24} />
-          <AlertTitle>Project needs attention</AlertTitle>
-          <AlertDescription>{projectError}</AlertDescription>
-        </Alert>
-      ) : null}
+
 
       {!compactMemberView ? (
         <section className="neo-section">

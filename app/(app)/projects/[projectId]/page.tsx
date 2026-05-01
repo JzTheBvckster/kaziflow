@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import ProjectDetailsView from "@/src/features/dashboard/views/ProjectDetailsView";
 import { getProjectDetails } from "@/src/features/projects/actions";
+import { normalizeFeedback } from "@/src/lib/utils";
 
 type ProjectDetailsPageProps = {
   params: Promise<{
@@ -36,8 +37,4 @@ export default async function ProjectDetailsPage({
       projectError={normalizeFeedback(query?.projectError)}
     />
   );
-}
-
-function normalizeFeedback(value?: string) {
-  return value?.slice(0, 180);
 }
