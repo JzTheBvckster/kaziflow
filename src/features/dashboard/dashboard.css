@@ -1439,6 +1439,37 @@
   gap: 0.75rem;
 }
 
+.neo-hero-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.neo-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  border: 2px solid var(--border);
+  background: var(--background);
+  padding: 0.75rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+@media (max-width: 700px) {
+  .neo-filter-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .neo-filter-bar > button,
+  .neo-filter-bar > a {
+    grid-column: span 2;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .neo-stats,
 .neo-grid {
   display: grid;
