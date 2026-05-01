@@ -220,6 +220,10 @@ export default function ProjectDetailsView({
         </section>
       ) : null}
 
+      {!compactMemberView ? (
+        <ProjectTrackingDashboard project={project} stats={taskStats} />
+      ) : null}
+
       <section className="neo-section">
         <div
           className={
@@ -617,6 +621,193 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
   );
 }
 
+function ProjectTrackingDashboard({
+  project,
+  stats,
+}: {
+  project: ProjectDetails;
+  stats: ReturnType<typeof getTaskStats>;
+}) {
+  const completionRate =
+    project.tasks.length > 0
+      ? Math.round((stats.completed / project.tasks.length) * 100)
+      : 0;
+  const statusBreakdown = taskStatusOptions.map((status) => ({
+    ...status,
+    count: project.tasks.filter((task) => task.status === status.value).length,
+  }));
+  const priorityBreakdown = taskPriorityOptions.map((priority) => ({
+    ...priority,
+    count: project.tasks.filter((task) => task.priority === priority.value).length,
+  }));
+  const assigneeLoad = getAssigneeLoad(project.tasks);
+  const labelCoverage = project.tasks.filter((task) => task.labels.length > 0).length;
+  const totalComments = project.tasks.reduce(
+    (total, task) => total + task.commentCount,
+    0,
+  );
+  const atRiskCount = project.tasks.filter(
+    (task) => task.status !== "DONE" && (isOverdue(task) || task.priority === "URGENT"),
+  ).length;
+
+  return (
+    <section className="neo-section">
+      <div className="neo-section-header">
+        <div>
+          <h2 className="neo-section-title">Project Tracking</h2>
+          <p className="neo-section-subtitle">
+            Progress, workload, schedule risk, and collaboration signals for this project.
+          </p>
+        </div>
+        <Badge>{completionRate}% complete</Badge>
+      </div>
+
+      <div className="neo-tracking-grid">
+        <Card className="neo-tracking-panel">
+          <CardHeader>
+            <CardTitle>Execution Snapshot</CardTitle>
+            <CardDescription>Current delivery state.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <div className="neo-progress-shell" aria-label={`Project is ${completionRate}% complete`}>
+              <div
+                className="neo-progress-fill"
+                style={{ width: `${completionRate}%` }}
+              />
+            </div>
+            <div className="neo-tracking-kpis">
+              <DetailBlock
+                label="Completed"
+                value={`${stats.completed}/${project.tasks.length}`}
+                detail="Tasks done"
+              />
+              <DetailBlock
+                label="At risk"
+                value={`${atRiskCount}`}
+                detail="Overdue or urgent open tasks"
+              />
+              <DetailBlock
+                label="Unassigned"
+                value={`${stats.unassigned}`}
+                detail="Needs an owner"
+              />
+              <DetailBlock
+                label="Time"
+                value={formatMinutes(stats.totalMinutes)}
+                detail="Tracked work"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Status Pipeline</CardTitle>
+            <CardDescription>ClickUp-style task flow by lane.</CardDescription>
+          </CardHeader>
+          <CardContent className="neo-tracking-list">
+            {statusBreakdown.map((item) => (
+              <TrackingMeter
+                key={item.value}
+                label={item.label}
+                value={item.count}
+                total={project.tasks.length}
+              />
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Priority Control</CardTitle>
+            <CardDescription>What needs attention first.</CardDescription>
+          </CardHeader>
+          <CardContent className="neo-tracking-list">
+            {priorityBreakdown.map((item) => (
+              <TrackingMeter
+                key={item.value}
+                label={item.label}
+                value={item.count}
+                total={project.tasks.length}
+              />
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Workload</CardTitle>
+            <CardDescription>Task ownership across members.</CardDescription>
+          </CardHeader>
+          <CardContent className="neo-tracking-list">
+            {assigneeLoad.slice(0, 6).map((item) => (
+              <TrackingMeter
+                key={item.name}
+                label={item.name}
+                value={item.count}
+                total={Math.max(1, project.tasks.length)}
+              />
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Collaboration Signals</CardTitle>
+            <CardDescription>Context density for project management.</CardDescription>
+          </CardHeader>
+          <CardContent className="neo-tracking-kpis">
+            <DetailBlock
+              label="Comments"
+              value={`${totalComments}`}
+              detail="Task discussions"
+            />
+            <DetailBlock
+              label="Attachments"
+              value={`${stats.attachments}`}
+              detail="Linked resources"
+            />
+            <DetailBlock
+              label="Labeled"
+              value={`${labelCoverage}`}
+              detail="Categorized tasks"
+            />
+            <DetailBlock
+              label="Recent"
+              value={`${project.recentActivity.length}`}
+              detail="Activity events"
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+function TrackingMeter({
+  label,
+  value,
+  total,
+}: {
+  label: string;
+  value: number;
+  total: number;
+}) {
+  const percent = total > 0 ? Math.round((value / total) * 100) : 0;
+
+  return (
+    <div className="neo-tracking-meter">
+      <div>
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </div>
+      <div className="neo-progress-shell" aria-hidden="true">
+        <div className="neo-progress-fill" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function CalendarView({ project }: { project: ProjectDetails }) {
   const datedTasks = project.tasks
     .filter((task) => task.dueDate)
@@ -703,6 +894,8 @@ function TaskCard({
 
   return (
     <article id={`task-${task.id}`} className={`neo-task-card ${dueState.className}`}>
+      <details className="neo-task-details">
+        <summary className="neo-task-summary-trigger">
       <div className="neo-task-card-main">
         <div>
           <div className="neo-task-eyebrow">
@@ -717,7 +910,7 @@ function TaskCard({
             ) : null}
           </div>
           <h3>{task.title}</h3>
-          <p>{task.description || "No task description."}</p>
+          <p>{getTaskSummary(task)}</p>
         </div>
         <div className="neo-task-badges">
           <Badge className={dueState.badgeClass}>{dueState.label}</Badge>
@@ -733,6 +926,10 @@ function TaskCard({
               {label.name}
             </Badge>
           ))}
+          <span className="neo-expand-indicator">
+            <span className="is-collapsed">Show details</span>
+            <span className="is-expanded">Hide details</span>
+          </span>
         </div>
       </div>
 
@@ -771,6 +968,15 @@ function TaskCard({
           </>
         ) : null}
       </dl>
+        </summary>
+
+      <div className="neo-task-expanded">
+        {task.description ? (
+          <div className="neo-task-description">
+            <span>Description</span>
+            <p>{task.description}</p>
+          </div>
+        ) : null}
 
       {canSubmitTaskUpdate ? (
         <form action={updateTask} className="neo-task-controls">
@@ -869,6 +1075,8 @@ function TaskCard({
       {!compactTaskView ? (
         <TaskResourcePanel project={project} task={task} />
       ) : null}
+      </div>
+      </details>
     </article>
   );
 }
@@ -1288,6 +1496,13 @@ function getTaskStats(tasks: ProjectTaskSummary[]) {
         stats.editable += 1;
       }
 
+      if (!task.assignee) {
+        stats.unassigned += 1;
+      }
+
+      stats.totalMinutes += task.totalMinutes;
+      stats.attachments += task.attachments.length;
+
       return stats;
     },
     {
@@ -1297,8 +1512,35 @@ function getTaskStats(tasks: ProjectTaskSummary[]) {
       overdue: 0,
       dueSoon: 0,
       editable: 0,
+      unassigned: 0,
+      totalMinutes: 0,
+      attachments: 0,
     },
   );
+}
+
+function getAssigneeLoad(tasks: ProjectTaskSummary[]) {
+  const load = new Map<string, number>();
+
+  tasks.forEach((task) => {
+    const name = task.assignee?.fullName || task.assignee?.email || "Unassigned";
+    load.set(name, (load.get(name) ?? 0) + 1);
+  });
+
+  return Array.from(load.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function getTaskSummary(task: ProjectTaskSummary) {
+  const parts = [
+    task.assignee?.fullName || task.assignee?.email || "Unassigned",
+    task.dueDate ? `due ${formatShortDate(task.dueDate)}` : "no due date",
+    `${task.commentCount} comment${task.commentCount === 1 ? "" : "s"}`,
+    formatMinutes(task.totalMinutes),
+  ];
+
+  return parts.join(" | ");
 }
 
 function getStatusClass(status: string) {
