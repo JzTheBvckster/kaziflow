@@ -37,7 +37,7 @@ export function Combobox({
   options,
   value,
   placeholder = "Select option",
-  searchPlaceholder = "Search...",
+  searchPlaceholder = "Search…",
   emptyText = "No option found.",
   onValueChange,
 }: ComboboxProps) {

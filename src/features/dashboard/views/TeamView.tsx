@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
@@ -431,9 +432,13 @@ export default function TeamView({
                       </div>
                     </div>
                   ) : null}
-                  <Button type="submit" disabled={!canAddMembers}>
+                  <SubmitButton
+                    type="submit"
+                    disabled={!canAddMembers}
+                    pendingLabel="Sending…"
+                  >
                     <NeoIcon name="mail" size={20} /> Send invite
-                  </Button>
+                  </SubmitButton>
                   {!canAddMembers ? (
                     <p className="text-sm">
                       Only workspace owners and admins can add members.
@@ -668,9 +673,9 @@ export default function TeamView({
                       />
                       <input type="hidden" name="response" value="accepted" />
                       <input type="hidden" name="redirectPath" value="/team" />
-                      <Button type="submit" size="sm">
+                      <SubmitButton type="submit" size="sm" pendingLabel="Accepting…">
                         <NeoIcon name="check" size={16} /> Accept
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form action={respondToWorkspaceInvite}>
                       <input
@@ -680,9 +685,14 @@ export default function TeamView({
                       />
                       <input type="hidden" name="response" value="declined" />
                       <input type="hidden" name="redirectPath" value="/team" />
-                      <Button type="submit" size="sm" variant="neutral">
+                      <SubmitButton
+                        type="submit"
+                        size="sm"
+                        variant="neutral"
+                        pendingLabel="Declining…"
+                      >
                         Decline
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 </div>
@@ -726,9 +736,13 @@ export default function TeamView({
                       disabled={!canAddMembers}
                     />
                   </label>
-                  <Button type="submit" disabled={!canAddMembers}>
+                  <SubmitButton
+                    type="submit"
+                    disabled={!canAddMembers}
+                    pendingLabel="Sending…"
+                  >
                     <NeoIcon name="message" size={18} /> Send announcement
-                  </Button>
+                  </SubmitButton>
                   {!canAddMembers ? (
                     <p className="text-sm">
                       Only workspace owners and admins can send announcements.
@@ -815,9 +829,9 @@ export default function TeamView({
                             />
                             <input type="hidden" name="response" value="accepted" />
                             <input type="hidden" name="redirectPath" value="/team" />
-                            <Button size="sm" type="submit">
+                            <SubmitButton size="sm" type="submit" pendingLabel="Accepting…">
                               <NeoIcon name="check" size={16} /> Accept
-                            </Button>
+                            </SubmitButton>
                           </form>
                           <form action={respondToWorkspaceInvite}>
                             <input
@@ -827,9 +841,14 @@ export default function TeamView({
                             />
                             <input type="hidden" name="response" value="declined" />
                             <input type="hidden" name="redirectPath" value="/team" />
-                            <Button size="sm" variant="neutral" type="submit">
+                            <SubmitButton
+                              size="sm"
+                              variant="neutral"
+                              type="submit"
+                              pendingLabel="Declining…"
+                            >
                               Decline
-                            </Button>
+                            </SubmitButton>
                           </form>
                         </div>
                       ) : !notification.readAt ? (
@@ -844,9 +863,14 @@ export default function TeamView({
                             name="redirectPath"
                             value="/team"
                           />
-                          <Button size="sm" variant="neutral" type="submit">
+                          <SubmitButton
+                            size="sm"
+                            variant="neutral"
+                            type="submit"
+                            pendingLabel="Marking…"
+                          >
                             <NeoIcon name="check" size={16} /> Mark read
-                          </Button>
+                          </SubmitButton>
                         </form>
                       ) : null}
                     </div>
@@ -1056,14 +1080,15 @@ export default function TeamView({
                         value={notification.id}
                       />
                       <input type="hidden" name="redirectPath" value="/team" />
-                      <Button
+                      <SubmitButton
                         size="sm"
                         variant="neutral"
                         className="sm:w-auto"
                         type="submit"
+                        pendingLabel="Marking…"
                       >
                         <NeoIcon name="check" size={18} /> Mark read
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 ))

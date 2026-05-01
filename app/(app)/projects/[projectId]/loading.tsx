@@ -2,7 +2,7 @@ import { Skeleton } from "@/src/components/ui/skeleton";
 
 export default function ProjectDetailsLoading() {
   return (
-    <>
+    <div className="neo-route-loading" aria-busy="true" aria-live="polite">
       <section className="neo-hero neo-project-hero">
         <div className="neo-loading-copy">
           <Skeleton className="h-6 w-40" />
@@ -40,6 +40,6 @@ export default function ProjectDetailsLoading() {
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 }

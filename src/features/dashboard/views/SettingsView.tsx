@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/src/components/ui/alert";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import { NeoIcon } from "@/src/components/ui/neo-icon";
 import {
   Card,
@@ -14,7 +15,6 @@ import {
   CardTitle,
 } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
-import { Switch } from "@/src/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -50,7 +50,7 @@ export default function SettingsView({
   workspaceSuccess,
   workspaceError,
 }: SettingsViewProps) {
-  const { isDark, setTheme, palette, palettes, setPalette, isSaving } =
+  const { theme, effectiveTheme, setTheme, palette, palettes, setPalette, isSaving } =
     useTheme();
   const activeWorkspace = workspaceContext.activeWorkspace;
   const ownedWorkspaceCount = workspaceContext.workspaces.filter(
@@ -142,9 +142,9 @@ export default function SettingsView({
                     recognize.
                   </small>
                 </label>
-                <Button type="submit">
+                <SubmitButton type="submit" pendingLabel="Creating…">
                   <NeoIcon name="add" size={20} /> Create workspace
-                </Button>
+                </SubmitButton>
               </form>
             </CardContent>
           </Card>
@@ -269,22 +269,30 @@ export default function SettingsView({
           <CardContent className="grid gap-3">
             <div className="flex flex-col gap-3 rounded-base border-2 border-border bg-main p-4 text-main-foreground sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-heading">Dark mode</p>
+                <p className="font-heading">Theme mode</p>
                 <p className="text-sm">
-                  Saved to your profile for every device.
+                  Saved to your profile, with system mode following this device.
                 </p>
               </div>
-              <Switch
-                checked={isDark}
-                onCheckedChange={(checked) =>
-                  setTheme(checked ? "dark" : "light")
-                }
-              />
+              <div className="neo-theme-mode-grid" role="group" aria-label="Theme mode">
+                {(["system", "light", "dark"] as const).map((mode) => (
+                  <Button
+                    aria-pressed={theme === mode}
+                    key={mode}
+                    onClick={() => setTheme(mode)}
+                    size="sm"
+                    type="button"
+                    variant={theme === mode ? "default" : "neutral"}
+                  >
+                    {mode === "system" ? "System" : mode === "light" ? "Light" : "Dark"}
+                  </Button>
+                ))}
+              </div>
             </div>
             <p className="neo-section-subtitle">
               {isSaving
-                ? "Saving theme preference..."
-                : "Theme preference syncs from the database when you sign in."}
+                ? "Saving theme preference…"
+                : `Theme preference syncs from the database when you sign in. Current mode: ${effectiveTheme}.`}
             </p>
           </CardContent>
         </Card>
@@ -392,9 +400,9 @@ export default function SettingsView({
                             />
                             <input type="hidden" name="response" value="accepted" />
                             <input type="hidden" name="redirectPath" value="/settings" />
-                            <Button size="sm" type="submit">
+                            <SubmitButton size="sm" type="submit" pendingLabel="Accepting…">
                               <NeoIcon name="check" size={16} /> Accept
-                            </Button>
+                            </SubmitButton>
                           </form>
                           <form action={respondToWorkspaceInvite}>
                             <input
@@ -404,9 +412,14 @@ export default function SettingsView({
                             />
                             <input type="hidden" name="response" value="declined" />
                             <input type="hidden" name="redirectPath" value="/settings" />
-                            <Button size="sm" variant="neutral" type="submit">
+                            <SubmitButton
+                              size="sm"
+                              variant="neutral"
+                              type="submit"
+                              pendingLabel="Declining…"
+                            >
                               Decline
-                            </Button>
+                            </SubmitButton>
                           </form>
                         </div>
                       ) : null}

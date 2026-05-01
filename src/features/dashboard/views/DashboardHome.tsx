@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { SubmitButton } from "@/src/components/ui/submit-button";
 import {
   Card,
   CardContent,
@@ -143,9 +144,9 @@ export default function DashboardHome({
                       />
                       <input type="hidden" name="response" value="accepted" />
                       <input type="hidden" name="redirectPath" value="/" />
-                      <Button type="submit" size="sm">
+                      <SubmitButton type="submit" size="sm" pendingLabel="Accepting…">
                         <NeoIcon name="check" size={16} /> Accept
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form action={respondToWorkspaceInvite}>
                       <input
@@ -155,9 +156,14 @@ export default function DashboardHome({
                       />
                       <input type="hidden" name="response" value="declined" />
                       <input type="hidden" name="redirectPath" value="/" />
-                      <Button type="submit" size="sm" variant="neutral">
+                      <SubmitButton
+                        type="submit"
+                        size="sm"
+                        variant="neutral"
+                        pendingLabel="Declining…"
+                      >
                         Decline
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 </CardContent>

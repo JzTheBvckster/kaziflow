@@ -15,10 +15,7 @@ const providerRoutes: Record<SocialAuthButtonProps["provider"], string> = {
   GitHub: "/auth/github",
 };
 
-export function SocialAuthButton({
-  provider,
-  icon,
-}: SocialAuthButtonProps) {
+export function SocialAuthButton({ provider, icon }: SocialAuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleClick() {
@@ -28,7 +25,6 @@ export function SocialAuthButton({
 
   return (
     <div className="auth-social-button-wrap">
-      <span className="auth-social-burst">Now available</span>
       <Button
         className="auth-social-button"
         type="button"
@@ -48,7 +44,7 @@ export function SocialAuthButton({
           height={48}
           aria-hidden="true"
         />
-        <span>{isLoading ? "Redirecting..." : provider}</span>
+        <span>{isLoading ? "Redirecting…" : provider}</span>
       </Button>
     </div>
   );

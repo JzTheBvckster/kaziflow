@@ -505,7 +505,14 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
                     <div className="neo-task-badges">
                       <Badge>{formatEnum(task.priority)}</Badge>
                       {task.labels.map((label) => (
-                        <Badge key={label.id} style={{ backgroundColor: label.color }}>
+                        <Badge
+                          className="neo-label-badge"
+                          key={label.id}
+                          style={{
+                            backgroundColor: label.color,
+                            color: getReadableLabelTextColor(label.color),
+                          }}
+                        >
                           {label.name}
                         </Badge>
                       ))}
@@ -591,7 +598,14 @@ function TaskCard({
         <div className="neo-task-badges">
           <Badge className={dueState.badgeClass}>{dueState.label}</Badge>
           {task.labels.map((label) => (
-            <Badge key={label.id} style={{ backgroundColor: label.color }}>
+            <Badge
+              className="neo-label-badge"
+              key={label.id}
+              style={{
+                backgroundColor: label.color,
+                color: getReadableLabelTextColor(label.color),
+              }}
+            >
               {label.name}
             </Badge>
           ))}
@@ -1144,6 +1158,29 @@ function isDueSoon(task: ProjectTaskSummary) {
   dueDate.setHours(0, 0, 0, 0);
   const daysUntilDue = Math.round((dueDate.getTime() - today.getTime()) / 86_400_000);
   return daysUntilDue <= 3;
+}
+
+function getReadableLabelTextColor(hexColor: string) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hexColor);
+
+  if (!match) {
+    return "var(--foreground)";
+  }
+
+  const value = match[1];
+  const red = Number.parseInt(value.slice(0, 2), 16) / 255;
+  const green = Number.parseInt(value.slice(2, 4), 16) / 255;
+  const blue = Number.parseInt(value.slice(4, 6), 16) / 255;
+  const luminance =
+    0.2126 * toLinear(red) + 0.7152 * toLinear(green) + 0.0722 * toLinear(blue);
+
+  return luminance > 0.54 ? "#0b0b0b" : "#ffffff";
+}
+
+function toLinear(channel: number) {
+  return channel <= 0.03928
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
 function formatEnum(value: string) {
