@@ -79,7 +79,9 @@ export default function ProjectDetailsView({
     (project.taskFilters.assigneeId ? 1 : 0);
   const taskStats = getTaskStats(project.tasks);
   const compactMemberView =
-    project.requiresOwnerReview && !project.canAssignTasks && !project.canReviewTasks;
+    project.requiresOwnerReview &&
+    !project.canAssignTasks &&
+    !project.canReviewTasks;
 
   useEffect(() => {
     const supabase = createOptionalClient();
@@ -160,82 +162,105 @@ export default function ProjectDetailsView({
       ) : null}
 
       {!compactMemberView ? (
-      <section className="neo-section">
-        <div className="neo-metric-strip">
-          <div>
-            <span>Tasks</span>
-            <strong>{project.taskCount}</strong>
+        <section className="neo-section">
+          <div className="neo-metric-strip">
+            <div>
+              <span>Tasks</span>
+              <strong>{project.taskCount}</strong>
+            </div>
+            <div>
+              <span>Filtered</span>
+              <strong>{project.tasks.length}</strong>
+            </div>
+            <div>
+              <span>Updated</span>
+              <strong>{formatShortDate(project.updatedAt)}</strong>
+            </div>
+            <div>
+              <span>Tracked</span>
+              <strong>
+                {formatMinutes(
+                  project.tasks.reduce(
+                    (total, task) => total + task.totalMinutes,
+                    0,
+                  ),
+                )}
+              </strong>
+            </div>
           </div>
-          <div>
-            <span>Filtered</span>
-            <strong>{project.tasks.length}</strong>
-          </div>
-          <div>
-            <span>Updated</span>
-            <strong>{formatShortDate(project.updatedAt)}</strong>
-          </div>
-          <div>
-            <span>Tracked</span>
-            <strong>{formatMinutes(project.tasks.reduce((total, task) => total + task.totalMinutes, 0))}</strong>
-          </div>
-        </div>
-      </section>
+        </section>
       ) : null}
 
       {!compactMemberView ? (
-      <section className="neo-section">
-        <div className="neo-priority-strip" aria-label="Project task health">
-          <div>
-            <span>Open</span>
-            <strong>{taskStats.open}</strong>
-            <p>{taskStats.completed} completed</p>
+        <section className="neo-section">
+          <div className="neo-priority-strip" aria-label="Project task health">
+            <div>
+              <span>Open</span>
+              <strong>{taskStats.open}</strong>
+              <p>{taskStats.completed} completed</p>
+            </div>
+            <div>
+              <span>In progress</span>
+              <strong>{taskStats.inProgress}</strong>
+              <p>Active work</p>
+            </div>
+            <div>
+              <span>Overdue</span>
+              <strong>{taskStats.overdue}</strong>
+              <p>{taskStats.dueSoon} due soon</p>
+            </div>
+            <div>
+              <span>Can update</span>
+              <strong>{taskStats.editable}</strong>
+              <p>Assigned to you</p>
+            </div>
           </div>
-          <div>
-            <span>In progress</span>
-            <strong>{taskStats.inProgress}</strong>
-            <p>Active work</p>
-          </div>
-          <div>
-            <span>Overdue</span>
-            <strong>{taskStats.overdue}</strong>
-            <p>{taskStats.dueSoon} due soon</p>
-          </div>
-          <div>
-            <span>Can update</span>
-            <strong>{taskStats.editable}</strong>
-            <p>Assigned to you</p>
-          </div>
-        </div>
-      </section>
+        </section>
       ) : null}
 
       <section className="neo-section">
-        <div className={compactMemberView ? "neo-project-overview is-compact" : "neo-project-overview"}>
+        <div
+          className={
+            compactMemberView
+              ? "neo-project-overview is-compact"
+              : "neo-project-overview"
+          }
+        >
           {!compactMemberView ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Project details</CardTitle>
-              <CardDescription>Workspace scope and controls.</CardDescription>
-            </CardHeader>
-            <CardContent className="neo-detail-grid">
-              <DetailBlock label="Workspace" value={project.workspace.name} detail={`/${project.workspace.slug}`} />
-              <DetailBlock
-                label="Access"
-                value={project.canManageProject ? "Project admin" : project.canCreateTasks ? "Task access" : "Read only"}
-                detail={
-                  project.canManageProject
-                    ? "You can edit or archive this project from the project list."
-                    : project.canCreateTasks
-                      ? "You can create tasks and update eligible work in this project."
-                      : "You can view this project."
-                }
-              />
-              <DetailBlock
-                label="Description"
-                value={project.description || "No description"}
-              />
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Project details</CardTitle>
+                <CardDescription>Workspace scope and controls.</CardDescription>
+              </CardHeader>
+              <CardContent className="neo-detail-grid">
+                <DetailBlock
+                  label="Workspace"
+                  value={project.workspace.name}
+                  detail={`/${project.workspace.slug}`}
+                />
+                <DetailBlock
+                  label="Access"
+                  value={
+                    project.canManageProject
+                      ? "Project admin"
+                      : project.canCreateTasks
+                        ? "Task access"
+                        : "Read only"
+                  }
+                  detail={
+                    project.canManageProject
+                      ? "You can edit or archive this project from the project list."
+                      : project.canCreateTasks
+                        ? "You can create tasks and update eligible work in this project."
+                        : "You can view this project."
+                  }
+                />
+                <DetailBlock
+                  label="Description"
+                  value={project.description || "No description"}
+                />
+              </CardContent>
+            </Card>
           ) : null}
 
           <Card>
@@ -246,7 +271,10 @@ export default function ProjectDetailsView({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form className="neo-filter-form" action={`/projects/${project.id}`}>
+              <form
+                className="neo-filter-form"
+                action={`/projects/${project.id}`}
+              >
                 <label className="neo-field-label">
                   <span>Status</span>
                   <select
@@ -267,7 +295,9 @@ export default function ProjectDetailsView({
                   <select
                     className="neo-native-select"
                     name="assignee"
-                    defaultValue={project.taskFilters.assigneeId || allAssigneesValue}
+                    defaultValue={
+                      project.taskFilters.assigneeId || allAssigneesValue
+                    }
                   >
                     <option value={allAssigneesValue}>All assignees</option>
                     <option value={unassignedValue}>Unassigned</option>
@@ -293,68 +323,90 @@ export default function ProjectDetailsView({
           </Card>
 
           {project.canManageLabels || project.canCreateTemplates ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Project tools</CardTitle>
-              <CardDescription>
-                Labels, templates, and report-ready project data.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              {project.canManageLabels ? (
-              <form action={createTaskLabel} className="neo-tool-form">
-                <input type="hidden" name="projectId" value={project.id} />
-                <TaskFilterHiddenInputs filters={project.taskFilters} />
-                <label className="neo-field-label">
-                  <span>Label</span>
-                  <Input name="name" maxLength={32} placeholder="Client…" autoComplete="off" required />
-                </label>
-                <label className="neo-field-label">
-                  <span>Color</span>
-                  <Input name="color" defaultValue="#ffd54b" pattern="#[0-9a-fA-F]{6}" />
-                </label>
-                <SubmitButton variant="neutral" pendingLabel="Saving…">
-                  <NeoIcon name="add" size={18} /> Save label
-                </SubmitButton>
-              </form>
-              ) : null}
-              {project.canCreateTemplates ? (
-              <form action={createProjectTemplate} className="neo-tool-form">
-                <input type="hidden" name="projectId" value={project.id} />
-                <label className="neo-field-label">
-                  <span>Template name</span>
-                  <Input name="name" maxLength={100} placeholder="Launch checklist…" autoComplete="off" required />
-                </label>
-                <SubmitButton variant="neutral" pendingLabel="Saving…">
-                  <NeoIcon name="bookmark" size={18} /> Save template
-                </SubmitButton>
-              </form>
-              ) : null}
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Project tools</CardTitle>
+                <CardDescription>
+                  Labels, templates, and report-ready project data.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                {project.canManageLabels ? (
+                  <form action={createTaskLabel} className="neo-tool-form">
+                    <input type="hidden" name="projectId" value={project.id} />
+                    <TaskFilterHiddenInputs filters={project.taskFilters} />
+                    <label className="neo-field-label">
+                      <span>Label</span>
+                      <Input
+                        name="name"
+                        maxLength={32}
+                        placeholder="Client…"
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                    <label className="neo-field-label">
+                      <span>Color</span>
+                      <Input
+                        name="color"
+                        defaultValue="#ffd54b"
+                        pattern="#[0-9a-fA-F]{6}"
+                      />
+                    </label>
+                    <SubmitButton variant="neutral" pendingLabel="Saving…">
+                      <NeoIcon name="add" size={18} /> Save label
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                {project.canCreateTemplates ? (
+                  <form
+                    action={createProjectTemplate}
+                    className="neo-tool-form"
+                  >
+                    <input type="hidden" name="projectId" value={project.id} />
+                    <label className="neo-field-label">
+                      <span>Template name</span>
+                      <Input
+                        name="name"
+                        maxLength={100}
+                        placeholder="Launch checklist…"
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                    <SubmitButton variant="neutral" pendingLabel="Saving…">
+                      <NeoIcon name="bookmark" size={18} /> Save template
+                    </SubmitButton>
+                  </form>
+                ) : null}
+              </CardContent>
+            </Card>
           ) : null}
         </div>
       </section>
 
       {!compactMemberView ? (
-      <>
-        <KanbanBoard project={project} />
-        <CalendarView project={project} />
-      </>
+        <>
+          <KanbanBoard project={project} />
+          <CalendarView project={project} />
+        </>
       ) : null}
 
       {!compactMemberView ? (
-      <section className="neo-section">
-        <div className="neo-section-header">
-          <div>
-            <h2 className="neo-section-title">Recent Updates</h2>
-            <p className="neo-section-subtitle">
-              Important task actions recorded for this project.
-            </p>
+        <section className="neo-section">
+          <div className="neo-section-header">
+            <div>
+              <h2 className="neo-section-title">Recent Updates</h2>
+              <p className="neo-section-subtitle">
+                Important task actions recorded for this project.
+              </p>
+            </div>
           </div>
-        </div>
-        <ActivityLog activities={project.recentActivity} emptyLabel="No project activity yet." />
-      </section>
+          <ActivityLog
+            activities={project.recentActivity}
+            emptyLabel="No project activity yet."
+          />
+        </section>
       ) : null}
 
       <section className="neo-section">
@@ -367,7 +419,9 @@ export default function ProjectDetailsView({
                 : "Create, assign, prioritize, schedule, and move tasks through the work lane."}
             </p>
           </div>
-          <Badge>{activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}</Badge>
+          <Badge>
+            {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}
+          </Badge>
         </div>
 
         {project.tasks.length > 0 ? (
@@ -389,7 +443,9 @@ export default function ProjectDetailsView({
                       : "Create the first task for this project."}
                   </p>
                 </div>
-                {project.canCreateTasks ? <CreateTaskDialog project={project} /> : null}
+                {project.canCreateTasks ? (
+                  <CreateTaskDialog project={project} />
+                ) : null}
               </div>
             </CardContent>
           </Card>
@@ -397,8 +453,8 @@ export default function ProjectDetailsView({
 
         {project.taskCount > project.tasks.length ? (
           <p className="neo-section-subtitle">
-            Showing the latest {project.tasks.length} of {project.taskCount} tasks.
-            Use filters to narrow the list.
+            Showing the latest {project.tasks.length} of {project.taskCount}{" "}
+            tasks. Use filters to narrow the list.
           </p>
         ) : null}
       </section>
@@ -481,14 +537,17 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
         <div>
           <h2 className="neo-section-title">Kanban Board</h2>
           <p className="neo-section-subtitle">
-            Drag tasks between lanes to update status. Updates refresh in real time.
+            Drag tasks between lanes to update status. Updates refresh in real
+            time.
           </p>
         </div>
         <Badge>{isPending ? "Moving…" : "Live board"}</Badge>
       </div>
       <div className="neo-kanban-board">
         {taskStatusOptions.map((status) => {
-          const laneTasks = project.tasks.filter((task) => task.status === status.value);
+          const laneTasks = project.tasks.filter(
+            (task) => task.status === status.value,
+          );
 
           return (
             <section
@@ -515,7 +574,11 @@ function KanbanBoard({ project }: { project: ProjectDetails }) {
                     aria-label={`${task.title}, ${formatEnum(task.status)}`}
                   >
                     <strong>{task.title}</strong>
-                    <span>{task.assignee?.fullName || task.assignee?.email || "Unassigned"}</span>
+                    <span>
+                      {task.assignee?.fullName ||
+                        task.assignee?.email ||
+                        "Unassigned"}
+                    </span>
                     <div className="neo-task-badges">
                       <Badge>{formatEnum(task.priority)}</Badge>
                       {task.labels.map((label) => (
@@ -567,7 +630,9 @@ function CalendarView({ project }: { project: ProjectDetails }) {
               <time>{formatDate(task.dueDate || task.updatedAt)}</time>
               <div>
                 <strong>{task.title}</strong>
-                <p>{formatEnum(task.status)} · {formatEnum(task.priority)}</p>
+                <p>
+                  {formatEnum(task.status)} · {formatEnum(task.priority)}
+                </p>
               </div>
             </article>
           ))}
@@ -575,7 +640,9 @@ function CalendarView({ project }: { project: ProjectDetails }) {
       ) : (
         <Card>
           <CardContent className="pt-6">
-            <p className="neo-muted-copy">Set due dates on tasks to populate the calendar.</p>
+            <p className="neo-muted-copy">
+              Set due dates on tasks to populate the calendar.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -591,10 +658,13 @@ function TaskCard({
   task: ProjectTaskSummary;
 }) {
   const compactTaskView =
-    project.requiresOwnerReview && !project.canAssignTasks && !project.canReviewTasks;
+    project.requiresOwnerReview &&
+    !project.canAssignTasks &&
+    !project.canReviewTasks;
   const canEditTaskFields = task.canUpdate || project.canReviewTasks;
   const canEditAssignee = project.canAssignTasks;
-  const canSubmitTaskUpdate = canEditTaskFields || canEditAssignee || project.canReviewTasks;
+  const canSubmitTaskUpdate =
+    canEditTaskFields || canEditAssignee || project.canReviewTasks;
   const dueState = getDueState(task);
 
   return (
@@ -602,12 +672,15 @@ function TaskCard({
       <div className="neo-task-card-main">
         <div>
           <div className="neo-task-eyebrow">
-            <Badge className={getStatusClass(task.status)}>{formatEnum(task.status)}</Badge>
+            <Badge className={getStatusClass(task.status)}>
+              {formatEnum(task.status)}
+            </Badge>
             <Badge className={getPriorityClass(task.priority)}>
               {formatEnum(task.priority)} priority
             </Badge>
-            {task.canUpdate ? <Badge variant="neutral">Assigned to you</Badge> : null}
-
+            {task.canUpdate ? (
+              <Badge variant="neutral">Assigned to you</Badge>
+            ) : null}
           </div>
           <h3>{task.title}</h3>
           <p>{task.description || "No task description."}</p>
@@ -634,7 +707,9 @@ function TaskCard({
           <dt>Assignee</dt>
           <dd>
             {task.assignee ? (
-              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+              <div
+                style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
+              >
                 <span>{task.assignee.fullName || task.assignee.email}</span>
                 {task.assignee.id === project.currentUserId && (
                   <Badge variant="neutral">You</Badge>
@@ -651,14 +726,14 @@ function TaskCard({
         </div>
         {!compactTaskView ? (
           <>
-        <div>
-          <dt>Updated</dt>
-          <dd>{formatDate(task.updatedAt)}</dd>
-        </div>
-        <div>
-          <dt>Time</dt>
-          <dd>{formatMinutes(task.totalMinutes)}</dd>
-        </div>
+            <div>
+              <dt>Updated</dt>
+              <dd>{formatDate(task.updatedAt)}</dd>
+            </div>
+            <div>
+              <dt>Time</dt>
+              <dd>{formatMinutes(task.totalMinutes)}</dd>
+            </div>
           </>
         ) : null}
       </dl>
@@ -670,7 +745,9 @@ function TaskCard({
           <TaskFilterHiddenInputs filters={project.taskFilters} />
           <label className="neo-field-label">
             <span>Status</span>
-            {!canEditTaskFields ? <input type="hidden" name="status" value={task.status} /> : null}
+            {!canEditTaskFields ? (
+              <input type="hidden" name="status" value={task.status} />
+            ) : null}
             <select
               className="neo-native-select"
               name="status"
@@ -679,7 +756,9 @@ function TaskCard({
             >
               {getTaskStatusOptions(project, task).map((option) => (
                 <option key={option.value} value={option.value}>
-                  {project.requiresOwnerReview && !project.canReviewTasks && option.value === "DONE"
+                  {project.requiresOwnerReview &&
+                  !project.canReviewTasks &&
+                  option.value === "DONE"
                     ? "Done - submit for review"
                     : option.label}
                 </option>
@@ -688,7 +767,9 @@ function TaskCard({
           </label>
           <label className="neo-field-label">
             <span>Priority</span>
-            {!canEditTaskFields ? <input type="hidden" name="priority" value={task.priority} /> : null}
+            {!canEditTaskFields ? (
+              <input type="hidden" name="priority" value={task.priority} />
+            ) : null}
             <select
               className="neo-native-select"
               name="priority"
@@ -719,7 +800,11 @@ function TaskCard({
               </select>
             </label>
           ) : (
-            <input type="hidden" name="assigneeId" value={task.assignee?.id || noAssigneeValue} />
+            <input
+              type="hidden"
+              name="assigneeId"
+              value={task.assignee?.id || noAssigneeValue}
+            />
           )}
           <label className="neo-field-label">
             <span>Due date</span>
@@ -781,7 +866,11 @@ function TaskFields({ project }: { project: ProjectDetails }) {
       <div className="neo-task-form-grid">
         <label className="neo-field-label">
           <span>Status</span>
-          <select className="neo-native-select" name="status" defaultValue="TODO">
+          <select
+            className="neo-native-select"
+            name="status"
+            defaultValue="TODO"
+          >
             {taskStatusOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -791,7 +880,11 @@ function TaskFields({ project }: { project: ProjectDetails }) {
         </label>
         <label className="neo-field-label">
           <span>Priority</span>
-          <select className="neo-native-select" name="priority" defaultValue="MEDIUM">
+          <select
+            className="neo-native-select"
+            name="priority"
+            defaultValue="MEDIUM"
+          >
             {taskPriorityOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -802,7 +895,11 @@ function TaskFields({ project }: { project: ProjectDetails }) {
         {project.canAssignTasks ? (
           <label className="neo-field-label">
             <span>Assignee</span>
-            <select className="neo-native-select" name="assigneeId" defaultValue={noAssigneeValue}>
+            <select
+              className="neo-native-select"
+              name="assigneeId"
+              defaultValue={noAssigneeValue}
+            >
               <option value={noAssigneeValue}>Unassigned</option>
               {project.members.map((member) => (
                 <option key={member.id} value={member.id}>
@@ -837,7 +934,12 @@ function TaskResourcePanel({
         {task.attachments.length > 0 ? (
           <div className="neo-resource-list">
             {task.attachments.map((attachment) => (
-              <a href={attachment.url} key={attachment.id} target="_blank" rel="noreferrer">
+              <a
+                href={attachment.url}
+                key={attachment.id}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <NeoIcon name="download" size={18} /> {attachment.name}
               </a>
             ))}
@@ -850,8 +952,21 @@ function TaskResourcePanel({
             <input type="hidden" name="projectId" value={project.id} />
             <input type="hidden" name="taskId" value={task.id} />
             <TaskFilterHiddenInputs filters={project.taskFilters} />
-            <Input name="name" maxLength={120} placeholder="Spec file…" autoComplete="off" required />
-            <Input name="url" type="url" maxLength={2000} placeholder="https://…" autoComplete="off" required />
+            <Input
+              name="name"
+              maxLength={120}
+              placeholder="Spec file…"
+              autoComplete="off"
+              required
+            />
+            <Input
+              name="url"
+              type="url"
+              maxLength={2000}
+              placeholder="https://…"
+              autoComplete="off"
+              required
+            />
             <SubmitButton variant="neutral" pendingLabel="Attaching…">
               <NeoIcon name="add" size={18} /> Attach
             </SubmitButton>
@@ -864,34 +979,47 @@ function TaskResourcePanel({
         {project.canManageLabels || task.canUpdate ? (
           <div className="grid gap-3">
             {project.canManageLabels ? (
-            <form action={assignTaskLabel} className="neo-tool-form">
-              <input type="hidden" name="projectId" value={project.id} />
-              <input type="hidden" name="taskId" value={task.id} />
-              <TaskFilterHiddenInputs filters={project.taskFilters} />
-              <select className="neo-native-select" name="labelId" required>
-                <option value="">Choose label</option>
-                {project.labels.map((label) => (
-                  <option key={label.id} value={label.id}>
-                    {label.name}
-                  </option>
-                ))}
-              </select>
-              <SubmitButton variant="neutral" pendingLabel="Adding…">
-                <NeoIcon name="bookmark" size={18} /> Add label
-              </SubmitButton>
-            </form>
+              <form action={assignTaskLabel} className="neo-tool-form">
+                <input type="hidden" name="projectId" value={project.id} />
+                <input type="hidden" name="taskId" value={task.id} />
+                <TaskFilterHiddenInputs filters={project.taskFilters} />
+                <select className="neo-native-select" name="labelId" required>
+                  <option value="">Choose label</option>
+                  {project.labels.map((label) => (
+                    <option key={label.id} value={label.id}>
+                      {label.name}
+                    </option>
+                  ))}
+                </select>
+                <SubmitButton variant="neutral" pendingLabel="Adding…">
+                  <NeoIcon name="bookmark" size={18} /> Add label
+                </SubmitButton>
+              </form>
             ) : null}
             {task.canUpdate ? (
-            <form action={addTaskTimeEntry} className="neo-tool-form">
-              <input type="hidden" name="projectId" value={project.id} />
-              <input type="hidden" name="taskId" value={task.id} />
-              <TaskFilterHiddenInputs filters={project.taskFilters} />
-              <Input name="minutes" type="number" inputMode="numeric" min={1} max={1440} placeholder="Minutes…" required />
-              <Input name="note" maxLength={240} placeholder="Optional note…" autoComplete="off" />
-              <SubmitButton variant="neutral" pendingLabel="Tracking…">
-                <NeoIcon name="time" size={18} /> Track
-              </SubmitButton>
-            </form>
+              <form action={addTaskTimeEntry} className="neo-tool-form">
+                <input type="hidden" name="projectId" value={project.id} />
+                <input type="hidden" name="taskId" value={task.id} />
+                <TaskFilterHiddenInputs filters={project.taskFilters} />
+                <Input
+                  name="minutes"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={1440}
+                  placeholder="Minutes…"
+                  required
+                />
+                <Input
+                  name="note"
+                  maxLength={240}
+                  placeholder="Optional note…"
+                  autoComplete="off"
+                />
+                <SubmitButton variant="neutral" pendingLabel="Tracking…">
+                  <NeoIcon name="time" size={18} /> Track
+                </SubmitButton>
+              </form>
             ) : null}
           </div>
         ) : null}
@@ -899,7 +1027,8 @@ function TaskResourcePanel({
           <div className="neo-resource-list">
             {task.timeEntries.slice(0, 3).map((entry) => (
               <span key={entry.id}>
-                {formatMinutes(entry.minutes)} by {entry.author.fullName || entry.author.email}
+                {formatMinutes(entry.minutes)} by{" "}
+                {entry.author.fullName || entry.author.email}
               </span>
             ))}
           </div>
@@ -911,7 +1040,8 @@ function TaskResourcePanel({
       <div className="neo-resource-panel">
         <h4>AI task summarizer</h4>
         <p className="neo-muted-copy">
-          Generates a short manager-ready summary from task details, comments, and activity.
+          Generates a short manager-ready summary from task details, comments,
+          and activity.
         </p>
         {task.canUpdate ? (
           <form action={summarizeTaskWithAi}>
@@ -946,7 +1076,9 @@ function TaskComments({
           {task.comments.map((comment) => (
             <article className="neo-comment" key={comment.id}>
               <div>
-                <strong>{comment.author.fullName || comment.author.email}</strong>
+                <strong>
+                  {comment.author.fullName || comment.author.email}
+                </strong>
                 <span>{formatShortDate(comment.createdAt)}</span>
               </div>
               <p>{comment.content}</p>
@@ -996,10 +1128,15 @@ function ActivityLog({
   }
 
   return (
-    <div className={compact ? "neo-activity-list is-compact" : "neo-activity-list"}>
+    <div
+      className={compact ? "neo-activity-list is-compact" : "neo-activity-list"}
+    >
       {activities.map((activity) => (
         <article className="neo-activity-item" key={activity.id}>
-          <NeoIcon name={activity.action === "COMMENT_ADDED" ? "message" : "time"} size={22} />
+          <NeoIcon
+            name={activity.action === "COMMENT_ADDED" ? "message" : "time"}
+            size={22}
+          />
           <div>
             <div className="neo-activity-heading">
               <strong>{activity.summary}</strong>
@@ -1029,7 +1166,9 @@ function DatePickerField({
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     defaultValue ? new Date(`${defaultValue}T12:00:00`) : undefined,
   );
-  const dateValue = selectedDate ? toDateInputValue(selectedDate.toISOString()) : "";
+  const dateValue = selectedDate
+    ? toDateInputValue(selectedDate.toISOString())
+    : "";
 
   return (
     <Popover>
@@ -1043,7 +1182,9 @@ function DatePickerField({
           disabled={disabled}
         >
           <NeoIcon name="time" size={18} />
-          {selectedDate ? formatDate(selectedDate.toISOString()) : "No due date"}
+          {selectedDate
+            ? formatDate(selectedDate.toISOString())
+            : "No due date"}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="neo-date-popover">
@@ -1194,7 +1335,9 @@ function isDueSoon(task: ProjectTaskSummary) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   dueDate.setHours(0, 0, 0, 0);
-  const daysUntilDue = Math.round((dueDate.getTime() - today.getTime()) / 86_400_000);
+  const daysUntilDue = Math.round(
+    (dueDate.getTime() - today.getTime()) / 86_400_000,
+  );
   return daysUntilDue <= 3;
 }
 

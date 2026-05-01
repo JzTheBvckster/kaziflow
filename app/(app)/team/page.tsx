@@ -18,8 +18,18 @@ type TeamPageProps = {
 
 export default async function TeamPage({ searchParams }: TeamPageProps) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const [query, workspaceContext, members, invites, notifications, workloads, inviteCandidates] = await Promise.all([
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [
+    query,
+    workspaceContext,
+    members,
+    invites,
+    notifications,
+    workloads,
+    inviteCandidates,
+  ] = await Promise.all([
     searchParams,
     getWorkspaceContext(),
     getActiveWorkspaceMembers(),
